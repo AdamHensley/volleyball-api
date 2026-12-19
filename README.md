@@ -57,3 +57,9 @@ src/main/java/com/adamhensley/volleyball/
 ```
 
 Code is organized by feature (players, events, teams, brackets) rather than by layer.
+
+## Contributing
+
+Work follows GitHub Flow: one short-lived branch per issue, merged by PR with green CI.
+Merges to `main` deploy to staging, and `vX.Y.Z` tags deploy to production.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
