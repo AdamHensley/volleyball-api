@@ -1,0 +1,20 @@
+meta {
+  name: Readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/actuator/health/readiness
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq UP
+}
+
+docs {
+  Readiness probe used by Cloud Run before it sends traffic to a new instance.
+}

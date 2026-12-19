@@ -6,3 +6,6 @@ target/
 .DS_Store
 *.log
 .env
+
+# Bruno secrets
+bruno/.env

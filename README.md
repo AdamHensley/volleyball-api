@@ -28,8 +28,25 @@ The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 ./mvnw verify
 ```
 
+`verify` also checks formatting. Run `./mvnw spotless:apply` to fix it.
+
 The build also writes the OpenAPI spec to `target/openapi.json`. The client generates its
 TypeScript API types from this spec, so the API contract is defined in one place.
+
+## API collection
+
+The [`bruno/`](bruno/) folder has a [Bruno](https://www.usebruno.com/) request for every endpoint,
+with assertions. Open it in the Bruno app to explore the API, or run it as smoke tests:
+
+```bash
+cd bruno && npx @usebruno/cli run --env local
+```
+
+## CI
+
+Every PR runs the build and unit tests, a formatting check, the Bruno collection against the
+running app, and a dependency review that fails on high-severity vulnerabilities. Dependabot
+opens weekly update PRs for Maven dependencies and GitHub Actions.
 
 ## Project layout
 
