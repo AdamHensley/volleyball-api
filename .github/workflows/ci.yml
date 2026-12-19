@@ -84,6 +84,51 @@ jobs:
             bruno-results.xml
             app.log
 
+  container:
+    name: Container image (native)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build native image
+        run: docker build -t volleyball-api:ci .
+
+      - name: Start container and measure cold start
+        run: |
+          start=$(date +%s%N)
+          docker run -d --name api -p 8080:8080 volleyball-api:ci
+          for i in $(seq 1 600); do
+            if curl -sf http://localhost:8080/actuator/health/readiness > /dev/null; then
+              ready_ms=$(( ($(date +%s%N) - start) / 1000000 ))
+              size=$(docker image inspect volleyball-api:ci --format '{{.Size}}' | awk '{printf "%.0f MB", $1/1000/1000}')
+              started=$(docker logs api 2>&1 | grep -o 'Started .* in [0-9.]* seconds' || true)
+              {
+                echo "### Native container"
+                echo "| Metric | Value |"
+                echo "|---|---|"
+                echo "| Image size | $size |"
+                echo "| Container start to ready | ${ready_ms} ms |"
+                echo "| Spring startup | ${started#Started } |"
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "Ready in ${ready_ms} ms, image $size"
+              exit 0
+            fi
+            sleep 0.1
+          done
+          echo "Container did not become ready"; docker logs api; exit 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Run Bruno collection against the container
+        working-directory: bruno
+        run: npx --yes @usebruno/cli@4 run --env local
+
+      - name: Container logs
+        if: always()
+        run: docker logs api || true
+
   dependency-review:
     name: Dependency review
     runs-on: ubuntu-latest

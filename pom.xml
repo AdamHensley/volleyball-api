@@ -63,6 +63,17 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Native image: `./mvnw -Pnative native:compile` (needs GraalVM). Used by the Dockerfile. -->
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <buildArgs>
+                        <!-- Link everything except glibc statically, so the binary runs on a distroless base image. -->
+                        <buildArg>--static-nolibc</buildArg>
+                    </buildArgs>
+                </configuration>
+            </plugin>
             <!-- Formatting: `./mvnw spotless:apply` fixes, `verify` fails on unformatted code. -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>

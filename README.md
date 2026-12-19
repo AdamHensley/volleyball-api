@@ -33,6 +33,23 @@ The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 The build also writes the OpenAPI spec to `target/openapi.json`. The client generates its
 TypeScript API types from this spec, so the API contract is defined in one place.
 
+## Container image
+
+The API ships as a **GraalVM native executable** in a distroless image. It starts in a fraction
+of a second, which matters on Cloud Run because instances scale to zero and every cold start is
+a user waiting.
+
+```bash
+docker build -t volleyball-api .
+docker run --rm -p 8080:8080 volleyball-api
+```
+
+- **Build stage:** compiles the native binary with GraalVM. This takes a few minutes and needs several GB of memory.
+- **Runtime stage:** `gcr.io/distroless/base-debian12:nonroot`, with no shell or package manager, running as a non-root user.
+- **Measurements:** the CI job reports the image size and the time from container start to ready on each run's summary page.
+
+To build a native binary without Docker, install GraalVM 25 and run `./mvnw -Pnative native:compile`.
+
 ## API collection
 
 The [`bruno/`](bruno/) folder has a [Bruno](https://www.usebruno.com/) request for every endpoint,
@@ -45,7 +62,7 @@ cd bruno && npx @usebruno/cli run --env local
 ## CI
 
 Every PR runs the build and unit tests, a formatting check, the Bruno collection against the
-running app, and a dependency review that fails on high-severity vulnerabilities. Dependabot
+running app, a native container build that is smoke-tested with the same collection, and a dependency review that fails on high-severity vulnerabilities. Dependabot
 opens weekly update PRs for Maven dependencies and GitHub Actions.
 
 ## Project layout
