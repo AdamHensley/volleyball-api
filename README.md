@@ -50,6 +50,12 @@ docker run --rm -p 8080:8080 volleyball-api
 
 To build a native binary without Docker, install GraalVM 25 and run `./mvnw -Pnative native:compile`.
 
+## Infrastructure
+
+Staging and production run on Google Cloud Run, defined in Terraform under [`infra/`](infra/).
+A one-time bootstrap script sets up keyless deploys from GitHub Actions. See
+[infra/README.md](infra/README.md).
+
 ## API collection
 
 The [`bruno/`](bruno/) folder has a [Bruno](https://www.usebruno.com/) request for every endpoint,

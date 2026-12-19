@@ -1,0 +1,93 @@
+locals {
+  name = "volleyball-api-${var.environment}"
+}
+
+# Each environment runs as its own identity with no project-level roles, so a
+# compromise in one environment can't reach the other.
+resource "google_service_account" "runtime" {
+  project      = var.project_id
+  account_id   = local.name
+  display_name = "volleyball-api (${var.environment}) runtime"
+}
+
+resource "google_cloud_run_v2_service" "api" {
+  project             = var.project_id
+  name                = local.name
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = var.deletion_protection
+
+  labels = {
+    app         = "volleyball-api"
+    environment = var.environment
+    managed-by  = "terraform"
+  }
+
+  template {
+    service_account                  = google_service_account.runtime.email
+    max_instance_request_concurrency = var.concurrency
+
+    scaling {
+      min_instance_count = var.min_instances
+      max_instance_count = var.max_instances
+    }
+
+    containers {
+      image = var.initial_image
+
+      ports {
+        container_port = 8080
+      }
+
+      env {
+        name  = "SPRING_PROFILES_ACTIVE"
+        value = var.environment
+      }
+
+      resources {
+        limits = {
+          cpu    = var.cpu
+          memory = var.memory
+        }
+        # Only bill CPU while handling requests.
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+
+      startup_probe {
+        http_get {
+          path = "/actuator/health/readiness"
+        }
+        period_seconds    = 1
+        failure_threshold = 30
+      }
+
+      liveness_probe {
+        http_get {
+          path = "/actuator/health/liveness"
+        }
+        period_seconds = 30
+      }
+    }
+  }
+
+  lifecycle {
+    # CI owns which image is running (main -> staging, tags -> production).
+    # Terraform owns everything else about the service.
+    ignore_changes = [
+      template[0].containers[0].image,
+      client,
+      client_version,
+    ]
+  }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  count = var.public ? 1 : 0
+
+  project  = var.project_id
+  location = google_cloud_run_v2_service.api.location
+  name     = google_cloud_run_v2_service.api.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
