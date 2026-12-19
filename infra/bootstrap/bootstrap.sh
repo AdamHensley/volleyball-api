@@ -30,6 +30,22 @@ PROVIDER="github-actions"
 
 say() { printf '\n==> %s\n' "$*"; }
 
+# IAM is eventually consistent: a service account or identity pool created a
+# moment ago can be reported as missing for up to a minute or two. Retry
+# IAM calls instead of failing on the first attempt.
+retry() {
+  local attempt=1 max=8 delay=10
+  until "$@"; do
+    if (( attempt >= max )); then
+      echo "Still failing after ${max} attempts: $*" >&2
+      return 1
+    fi
+    echo "  Not ready yet (attempt ${attempt}/${max}); retrying in ${delay}s..." >&2
+    sleep "$delay"
+    attempt=$(( attempt + 1 ))
+  done
+}
+
 gcloud config set project "$PROJECT_ID" >/dev/null
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 DEPLOYER_SA="${DEPLOYER_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -76,11 +92,11 @@ for role in \
   roles/iam.serviceAccountAdmin \
   roles/iam.serviceAccountUser \
   roles/artifactregistry.writer; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  retry gcloud projects add-iam-policy-binding "$PROJECT_ID" \
     --member="serviceAccount:${DEPLOYER_SA}" --role="$role" \
     --condition=None --quiet >/dev/null
 done
-gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+retry gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
   --member="serviceAccount:${DEPLOYER_SA}" --role=roles/storage.objectAdmin >/dev/null
 
 say "Workload Identity Federation for ${GITHUB_REPO}"
@@ -99,7 +115,7 @@ if ! gcloud iam workload-identity-pools providers describe "$PROVIDER" \
     --attribute-condition="assertion.repository == '${GITHUB_REPO}'"
 fi
 # Only workflows in this one repository can impersonate the deployer.
-gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER_SA" \
+retry gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER_SA" \
   --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${GITHUB_REPO}" \
   >/dev/null
