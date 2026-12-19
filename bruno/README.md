@@ -18,6 +18,7 @@ Each request has assertions, so the collection also runs as API smoke tests in C
 | Environment | `baseUrl` |
 |---|---|
 | `local` | `http://localhost:8080` |
+| `staging` | read from `STAGING_BASE_URL` |
 | `prod` | read from `PROD_BASE_URL` |
 
 Nothing secret is committed. Copy `.env.example` to `.env` (gitignored) and fill it in.

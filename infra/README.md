@@ -53,6 +53,32 @@ cold start entirely, at the cost of paying for an idle instance.
 
    Each service starts with Google's placeholder "hello" image until the deploy pipeline ships the real one.
 
+## Deploys
+
+`.github/workflows/deploy.yml` handles deploys. It authenticates to Google Cloud with no keys.
+
+| Trigger | What happens |
+|---|---|
+| Merge to `main` | Builds the native image once, pushes it as `IMAGE_REPOSITORY:<commit sha>`, deploys it to staging, and runs the Bruno collection against staging |
+| Push tag `vX.Y.Z` | Waits for approval, then deploys **the same image** staging ran for that commit to production, tags it `vX.Y.Z`, and runs Bruno against production |
+| Run the workflow manually with a version | Redeploys an existing version to production, for rollback |
+
+The deploy updates only the image (`gcloud run services update`). It never creates services,
+so Terraform stays the single owner of everything else.
+
+**One-time GitHub setup:** in **Settings**, then **Environments**, create `staging` and `production`.
+On `production`, add yourself under **Required reviewers**, so every production deploy waits for a click.
+
+### Releasing
+
+1. Make sure the commit you want to release has deployed to staging and looks good.
+2. Create a GitHub Release from `main` with a new tag, such as `v0.2.0`, and generate the notes.
+3. Approve the deploy when GitHub asks.
+
+### Rolling back
+
+Open **Actions**, then **Deploy**, then **Run workflow**, and enter the previous version, such as `v0.1.0`.
+
 ## Security notes
 
 - **No service account keys:** GitHub Actions authenticates through Workload Identity Federation, and only workflows in `AdamHensley/volleyball-api` can impersonate the deployer.
