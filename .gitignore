@@ -9,3 +9,11 @@ target/
 
 # Bruno secrets
 bruno/.env
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+# Lock files are generated per platform until a multi-platform lock is committed.
+.terraform.lock.hcl
