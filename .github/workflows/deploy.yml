@@ -68,8 +68,6 @@ jobs:
 
       - name: Smoke test staging (Bruno)
         working-directory: bruno
-        env:
-          STAGING_BASE_URL: ${{ steps.deploy.outputs.url }}
         run: npx --yes @usebruno/cli@4 run --env staging
 
   production:
@@ -132,6 +130,4 @@ jobs:
 
       - name: Smoke test production (Bruno)
         working-directory: bruno
-        env:
-          PROD_BASE_URL: ${{ steps.deploy.outputs.url }}
         run: npx --yes @usebruno/cli@4 run --env prod

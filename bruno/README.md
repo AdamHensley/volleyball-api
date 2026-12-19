@@ -18,11 +18,12 @@ Each request has assertions, so the collection also runs as API smoke tests in C
 | Environment | `baseUrl` |
 |---|---|
 | `local` | `http://localhost:8080` |
-| `staging` | read from `STAGING_BASE_URL` |
-| `prod` | read from `PROD_BASE_URL` |
+| `staging` | https://volleyball-api-staging-axzgnt4q4a-uc.a.run.app |
+| `prod` | https://volleyball-api-production-axzgnt4q4a-uc.a.run.app |
 
-Nothing secret is committed. Copy `.env.example` to `.env` (gitignored) and fill it in.
-Requests read those values as `{{process.env.NAME}}`.
+The service URLs are public, so they're committed. Secrets, such as auth tokens once sign-in
+exists, never are: copy `.env.example` to `.env` (gitignored) and requests read them as
+`{{process.env.NAME}}`.
 
 ## Conventions
 
