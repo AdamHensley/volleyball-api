@@ -40,7 +40,17 @@ cold start entirely, at the cost of paying for an idle instance.
    ```
 
 3. Add the values it prints as repository variables in GitHub, under **Settings**, then **Secrets and variables**, then **Actions**, then **Variables**.
-4. Create the environments. Terraform is preinstalled in Cloud Shell.
+4. Install Terraform. Cloud Shell doesn't include it. Installing it in `~/bin` keeps it across Cloud Shell sessions:
+
+   ```bash
+   mkdir -p ~/bin
+   curl -sLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+   unzip -o /tmp/terraform.zip terraform -d ~/bin
+   export PATH="$HOME/bin:$PATH"
+   terraform version
+   ```
+
+5. Create the environments:
 
    ```bash
    export TF_VAR_project_id=<project-id>
