@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: volleyball-api
+
+server:
+  # Cloud Run sets PORT; default to 8080 locally.
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
