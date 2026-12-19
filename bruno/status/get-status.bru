@@ -1,0 +1,31 @@
+meta {
+  name: Get status
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/status
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.service: eq volleyball-api
+  res.body.status: eq UP
+}
+
+tests {
+  test("returns JSON", function () {
+    expect(res.getHeader("content-type")).to.contain("application/json");
+  });
+
+  test("reports a version", function () {
+    expect(res.getBody().version).to.be.a("string").and.not.be.empty;
+  });
+}
+
+docs {
+  Service name, version and status. The client calls this to confirm it can reach the API.
+}
