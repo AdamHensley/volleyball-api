@@ -1,0 +1,137 @@
+name: Deploy
+
+# GitHub Flow (see CONTRIBUTING.md):
+#   merge to main      -> build image once, deploy to staging, smoke test
+#   push tag vX.Y.Z    -> promote that commit's image to production (after approval)
+#   manual run         -> redeploy an existing version to production (rollback)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to (re)deploy to production, for example v0.1.0'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # for keyless login to Google Cloud
+
+env:
+  REGION: ${{ vars.GCP_REGION }}
+  IMAGE: ${{ vars.IMAGE_REPOSITORY }}
+
+jobs:
+  staging:
+    name: Build and deploy to staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "${IMAGE}:${GITHUB_SHA}" .
+          docker push "${IMAGE}:${GITHUB_SHA}"
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        run: |
+          # 'update' never creates a service: Terraform owns the service, CI only swaps the image.
+          gcloud run services update volleyball-api-staging \
+            --image "${IMAGE}:${GITHUB_SHA}" \
+            --region "$REGION" \
+            --quiet
+          url=$(gcloud run services describe volleyball-api-staging --region "$REGION" --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed ${GITHUB_SHA::7} to staging: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Smoke test staging (Bruno)
+        working-directory: bruno
+        env:
+          STAGING_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: npx --yes @usebruno/cli@4 run --env staging
+
+  production:
+    name: Promote to production
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: production # configure required reviewers on this environment
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Resolve image
+        id: image
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            # Rollback or redeploy: the version tag was added to the image when it was first promoted.
+            version="$INPUT_VERSION"
+            ref="${IMAGE}:${version}"
+          else
+            # New release: promote the exact image staging ran for this commit. Nothing is rebuilt.
+            version="$GITHUB_REF_NAME"
+            ref="${IMAGE}:${GITHUB_SHA}"
+          fi
+          if ! gcloud artifacts docker images describe "$ref" > /dev/null 2>&1; then
+            echo "::error::No image $ref. Tag a commit that has already deployed to staging, or pick an existing version."
+            exit 1
+          fi
+          gcloud artifacts docker tags add "$ref" "${IMAGE}:${version}" --quiet
+          echo "ref=${IMAGE}:${version}" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Cloud Run
+        id: deploy
+        run: |
+          # 'update' never creates a service: Terraform owns the service, CI only swaps the image.
+          gcloud run services update volleyball-api-production \
+            --image "${{ steps.image.outputs.ref }}" \
+            --region "$REGION" \
+            --quiet
+          url=$(gcloud run services describe volleyball-api-production --region "$REGION" --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed ${{ steps.image.outputs.version }} to production: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Smoke test production (Bruno)
+        working-directory: bruno
+        env:
+          PROD_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: npx --yes @usebruno/cli@4 run --env prod
