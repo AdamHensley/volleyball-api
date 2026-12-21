@@ -5,7 +5,8 @@ Google Cloud infrastructure for volleyball-api, as code.
 ```
 infra/
   bootstrap/bootstrap.sh       one-time project setup, run by the owner
-  modules/api-service/         one Cloud Run environment (service, runtime identity, access)
+  modules/api-service/         one environment: Cloud Run service, runtime identity, access,
+                               Neon Postgres database and its password in Secret Manager
   environments/staging/        staging, built from the module
   environments/production/     production, built from the same module
 ```
@@ -19,15 +20,43 @@ touch production.
 | Deployed by | Every merge to `main` | `vX.Y.Z` tags, after approval |
 | Min / max instances | 0 / 2 | 0 / 5 |
 | Deletion protection | Off | On |
+| Database compute (Neon) | 0.25 to 0.5 CU | 0.25 to 1 CU |
 
 Both scale to zero, so idle environments cost nothing. The native image starts in about 0.1 s,
 so a cold start is barely noticeable. Setting `min_instances = 1` in production would remove the
 cold start entirely, at the cost of paying for an idle instance.
 
+## Database
+
+Each environment gets its own [Neon](https://neon.com) serverless Postgres project, so staging
+data can never touch production. Neon's Free plan covers both: up to 100 projects, 1 GB of
+storage per project and 100 compute-unit hours per project each month. The database suspends
+after 5 minutes idle and wakes on the first connection (in about half a second), so like
+Cloud Run it costs nothing when nobody is using it.
+
+Terraform creates the Neon project with a `volleyball` database and a `volleyball_api` role, then
+copies the role's password into Secret Manager as `volleyball-api-<environment>-db-password`.
+The Cloud Run service gets the standard Spring Boot settings:
+
+| Variable | Value |
+|---|---|
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon host>/volleyball?sslmode=require` |
+| `SPRING_DATASOURCE_USERNAME` | `volleyball_api` |
+| `SPRING_DATASOURCE_PASSWORD` | the secret, latest version |
+
+They take effect as soon as the app adds a JDBC driver; until then Spring ignores them.
+
+To rotate the password, reset it in the Neon console, then run `terraform apply -var=db_password_version=2`
+(any new number) and redeploy so new instances pick up the new secret version.
+
+The database is **not** protected from `terraform destroy` the way the production Cloud Run
+service is. Neon keeps 6 hours of point-in-time history on the Free plan, so restore quickly
+if something goes wrong.
+
 ## Who owns what
 
 - **Bootstrap script:** things that must exist before Terraform or CI can run: APIs, the state bucket, the image registry, the deployer identity and keyless GitHub login, and the budget.
-- **Terraform:** each environment's Cloud Run service, its runtime service account and public access.
+- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database and the database password secret.
 - **CI:** which image is running. Terraform ignores image changes, so a deploy never fights Terraform.
 
 ## First-time setup
@@ -50,7 +79,16 @@ cold start entirely, at the cost of paying for an idle instance.
    terraform version
    ```
 
-5. Create the environments:
+5. Create a free [Neon](https://console.neon.tech) account. Under **Organization settings**, copy
+   the organization ID (`org-...`) and create an organization API key. Keep the key out of the
+   repo; export it only in your shell:
+
+   ```bash
+   export NEON_API_KEY=<neon-api-key>
+   export TF_VAR_neon_org_id=<org-...>
+   ```
+
+6. Create the environments:
 
    ```bash
    export TF_VAR_project_id=<project-id>
@@ -94,3 +132,5 @@ Open **Actions**, then **Deploy**, then **Run workflow**, and enter the previous
 - **No service account keys:** GitHub Actions authenticates through Workload Identity Federation, and only workflows in `AdamHensley/volleyball-api` can impersonate the deployer.
 - **Separate runtime identities:** each environment runs as its own service account with no project-level roles.
 - **State bucket:** versioned, with public access prevention and uniform access control.
+- **Database password never in state:** Terraform reads it through an ephemeral resource and writes it to Secret Manager as a write-only value. Each environment's runtime identity can read only its own secret.
+- **Encrypted connections:** the JDBC URL requires TLS (`sslmode=require`).

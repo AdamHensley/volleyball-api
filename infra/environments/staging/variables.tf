@@ -8,3 +8,8 @@ variable "region" {
   type        = string
   default     = "us-central1"
 }
+
+variable "neon_org_id" {
+  description = "Neon organization ID (org-...). Set with TF_VAR_neon_org_id or -var."
+  type        = string
+}

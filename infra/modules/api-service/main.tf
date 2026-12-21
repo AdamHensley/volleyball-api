@@ -44,6 +44,28 @@ resource "google_cloud_run_v2_service" "api" {
         value = var.environment
       }
 
+      # Standard Spring Boot datasource settings. They take effect once the
+      # app adds a JDBC driver; until then Spring ignores them.
+      env {
+        name  = "SPRING_DATASOURCE_URL"
+        value = "jdbc:postgresql://${neon_project.db.primary_compute.host}/${neon_project.db.database_name}?sslmode=require"
+      }
+
+      env {
+        name  = "SPRING_DATASOURCE_USERNAME"
+        value = neon_project.db.database_user
+      }
+
+      env {
+        name = "SPRING_DATASOURCE_PASSWORD"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.db_password.secret_id
+            version = "latest"
+          }
+        }
+      }
+
       resources {
         limits = {
           cpu    = var.cpu
@@ -70,6 +92,13 @@ resource "google_cloud_run_v2_service" "api" {
       }
     }
   }
+
+  # The runtime identity must be able to read the secret before a revision
+  # that references it can start.
+  depends_on = [
+    google_secret_manager_secret_version.db_password,
+    google_secret_manager_secret_iam_member.runtime_db_password,
+  ]
 
   lifecycle {
     # CI owns which image is running (main -> staging, tags -> production).
