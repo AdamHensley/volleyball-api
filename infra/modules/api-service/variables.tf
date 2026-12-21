@@ -60,6 +60,12 @@ variable "public" {
   default     = true
 }
 
+variable "cors_allowed_origins" {
+  description = "Origins allowed to call the API from a browser, for example https://example.web.app."
+  type        = list(string)
+  default     = []
+}
+
 variable "deletion_protection" {
   description = "Block terraform destroy on the service."
   type        = bool

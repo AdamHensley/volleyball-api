@@ -17,3 +17,8 @@ output "database_host" {
   description = "Hostname of the database's read-write endpoint."
   value       = module.api.database_host
 }
+
+output "web_url" {
+  description = "Public URL of the web client in this environment."
+  value       = module.web.url
+}
