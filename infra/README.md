@@ -7,6 +7,7 @@ infra/
   bootstrap/bootstrap.sh       one-time project setup, run by the owner
   modules/api-service/         one environment: Cloud Run service, runtime identity, access,
                                Neon Postgres database and its password in Secret Manager
+  modules/web-site/            one environment's Firebase Hosting site for volleyball-web
   environments/staging/        staging, built from the module
   environments/production/     production, built from the same module
 ```
@@ -53,11 +54,27 @@ The database is **not** protected from `terraform destroy` the way the productio
 service is. Neon keeps 6 hours of point-in-time history on the Free plan, so restore quickly
 if something goes wrong.
 
+## Web client
+
+Each environment also gets a [Firebase Hosting](https://firebase.google.com/docs/hosting) site for
+[volleyball-web](https://github.com/AdamHensley/volleyball-web): static files on a global CDN with
+TLS, free at this size, and deployed with the same keyless login as the API.
+
+| | URL |
+|---|---|
+| Staging | https://hensley-volleyball-staging.web.app |
+| Production | https://hensley-volleyball.web.app |
+
+Terraform passes each site's URL to its own API as `CORS_ALLOWED_ORIGINS`, so a browser can call
+the staging API only from the staging client, and the production API only from the production
+client. Site IDs are unique across all of Firebase. If one is taken, change it in
+`environments/<environment>/main.tf` and in volleyball-web's `deploy.yml`.
+
 ## Who owns what
 
-- **Bootstrap script:** things that must exist before Terraform or CI can run: APIs, the state bucket, the image registry, the deployer identity and keyless GitHub login, and the budget.
-- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database and the database password secret.
-- **CI:** which image is running. Terraform ignores image changes, so a deploy never fights Terraform.
+- **Bootstrap script:** things that must exist before Terraform or CI can run: APIs, the state bucket, the image registry, Firebase, the two deployer identities and keyless GitHub login, and the budget.
+- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database, the database password secret, and the web client's hosting site.
+- **CI:** which image is running, and (from volleyball-web) which client build is published. Terraform ignores image changes, so a deploy never fights Terraform.
 
 ## First-time setup
 
@@ -68,7 +85,7 @@ if something goes wrong.
    ./infra/bootstrap/bootstrap.sh <project-id>
    ```
 
-3. Add the values it prints as repository variables in GitHub, under **Settings**, then **Secrets and variables**, then **Actions**, then **Variables**.
+3. Add the values it prints as repository variables in GitHub, in volleyball-api and volleyball-web, under **Settings**, then **Secrets and variables**, then **Actions**, then **Variables**.
 4. Install Terraform. Cloud Shell doesn't include it. Installing it in `~/bin` keeps it across Cloud Shell sessions:
 
    ```bash
@@ -129,7 +146,7 @@ Open **Actions**, then **Deploy**, then **Run workflow**, and enter the previous
 
 ## Security notes
 
-- **No service account keys:** GitHub Actions authenticates through Workload Identity Federation, and only workflows in `AdamHensley/volleyball-api` can impersonate the deployer.
+- **No service account keys:** GitHub Actions authenticates through Workload Identity Federation, and each repository can impersonate only its own deployer. The volleyball-web deployer can only publish to Firebase Hosting.
 - **Separate runtime identities:** each environment runs as its own service account with no project-level roles.
 - **State bucket:** versioned, with public access prevention and uniform access control.
 - **Database password never in state:** Terraform reads it through an ephemeral resource and writes it to Secret Manager as a write-only value. Each environment's runtime identity can read only its own secret.

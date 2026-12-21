@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.12"
     }
+    # Firebase Hosting resources exist only in the beta provider.
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = "~> 8.12"
+    }
     neon = {
       source  = "neondatabase/neon"
       version = "0.19.0-beta.4"
@@ -24,8 +29,23 @@ provider "google" {
   region  = var.region
 }
 
+# Firebase APIs need a quota project when they're called with a person's credentials.
+provider "google-beta" {
+  project               = var.project_id
+  region                = var.region
+  billing_project       = var.project_id
+  user_project_override = true
+}
+
 # Reads the API key from the NEON_API_KEY environment variable.
 provider "neon" {}
+
+module "web" {
+  source = "../../modules/web-site"
+
+  project_id = var.project_id
+  site_id    = "hensley-volleyball" # also set in volleyball-web's deploy workflow
+}
 
 module "api" {
   source = "../../modules/api-service"
@@ -36,6 +56,9 @@ module "api" {
   min_instances       = 0
   max_instances       = 5
   deletion_protection = true
+
+  # Only this environment's own client may call the API from a browser.
+  cors_allowed_origins = [module.web.url]
 
   neon_org_id = var.neon_org_id
   db_max_cu   = 1

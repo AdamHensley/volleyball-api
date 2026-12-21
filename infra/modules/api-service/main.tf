@@ -44,6 +44,11 @@ resource "google_cloud_run_v2_service" "api" {
         value = var.environment
       }
 
+      env {
+        name  = "CORS_ALLOWED_ORIGINS"
+        value = join(",", var.cors_allowed_origins)
+      }
+
       # Standard Spring Boot datasource settings. They take effect once the
       # app adds a JDBC driver; until then Spring ignores them.
       env {
