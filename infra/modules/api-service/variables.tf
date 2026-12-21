@@ -65,3 +65,44 @@ variable "deletion_protection" {
   type        = bool
   default     = false
 }
+
+variable "neon_org_id" {
+  description = "Neon organization ID (org-...) that owns the database project. Find it in the Neon console under Organization settings."
+  type        = string
+}
+
+variable "neon_region" {
+  description = "Neon region. aws-us-east-2 (Ohio) is the closest Neon region to us-central1."
+  type        = string
+  default     = "aws-us-east-2"
+}
+
+variable "postgres_version" {
+  description = "Postgres major version."
+  type        = number
+  default     = 17
+}
+
+variable "db_min_cu" {
+  description = "Minimum Neon compute units while the database is awake. 0.25 CU is 1 GB of RAM."
+  type        = number
+  default     = 0.25
+}
+
+variable "db_max_cu" {
+  description = "Maximum Neon compute units for autoscaling. The Free plan allows up to 2."
+  type        = number
+  default     = 0.5
+}
+
+variable "db_history_retention_seconds" {
+  description = "Point-in-time restore window. The Free plan allows up to 6 hours (21600)."
+  type        = number
+  default     = 21600
+}
+
+variable "db_password_version" {
+  description = "Bump to copy the database password into Secret Manager again, for example after resetting it in Neon."
+  type        = number
+  default     = 1
+}

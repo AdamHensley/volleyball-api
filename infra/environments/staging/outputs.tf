@@ -7,3 +7,13 @@ output "service_name" {
   description = "Cloud Run service name, used by the deploy pipeline."
   value       = module.api.service_name
 }
+
+output "neon_project_id" {
+  description = "Neon project that holds this environment's database."
+  value       = module.api.neon_project_id
+}
+
+output "database_host" {
+  description = "Hostname of the database's read-write endpoint."
+  value       = module.api.database_host
+}

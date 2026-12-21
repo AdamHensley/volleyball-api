@@ -1,10 +1,14 @@
 terraform {
-  required_version = ">= 1.9"
+  required_version = ">= 1.11"
 
   required_providers {
     google = {
       source  = "hashicorp/google"
       version = "~> 8.12"
+    }
+    neon = {
+      source  = "neondatabase/neon"
+      version = "0.19.0-beta.4"
     }
   }
 
@@ -20,6 +24,9 @@ provider "google" {
   region  = var.region
 }
 
+# Reads the API key from the NEON_API_KEY environment variable.
+provider "neon" {}
+
 module "api" {
   source = "../../modules/api-service"
 
@@ -29,4 +36,7 @@ module "api" {
   min_instances       = 0
   max_instances       = 2
   deletion_protection = false
+
+  neon_org_id = var.neon_org_id
+  db_max_cu   = 0.5
 }
