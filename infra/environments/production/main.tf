@@ -62,4 +62,8 @@ module "api" {
 
   neon_org_id = var.neon_org_id
   db_max_cu   = 1
+
+  otlp_endpoint        = var.otlp_endpoint
+  otlp_headers         = var.otlp_headers
+  otlp_headers_version = var.otlp_headers_version
 }

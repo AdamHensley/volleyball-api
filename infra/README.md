@@ -6,7 +6,8 @@ Google Cloud infrastructure for volleyball-api, as code.
 infra/
   bootstrap/bootstrap.sh       one-time project setup, run by the owner
   modules/api-service/         one environment: Cloud Run service, runtime identity, access,
-                               Neon Postgres database and its password in Secret Manager
+                               Neon Postgres database, and its password and the
+                               Grafana Cloud credentials in Secret Manager
   modules/web-site/            one environment's Firebase Hosting site for volleyball-web
   environments/staging/        staging, built from the module
   environments/production/     production, built from the same module
@@ -73,7 +74,7 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
 ## Who owns what
 
 - **Bootstrap script:** things that must exist before Terraform or CI can run: APIs, the state bucket, the image registry, Firebase, the two deployer identities and keyless GitHub login, and the budget.
-- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database, the database password secret, and the web client's hosting site.
+- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database, the database password and Grafana credentials secrets, and the web client's hosting site.
 - **CI:** which image is running, and (from volleyball-web) which client build is published. Terraform ignores image changes, so a deploy never fights Terraform.
 
 ## First-time setup
@@ -105,7 +106,15 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
    export TF_VAR_neon_org_id=<org-...>
    ```
 
-6. Create the environments:
+6. Get the Grafana Cloud endpoint and header (steps 1 and 2 of the
+   [observability setup](../observability/README.md#setup)) and export them. Every `terraform apply` needs them:
+
+   ```bash
+   export TF_VAR_otlp_endpoint=<https://otlp-gateway-...grafana.net/otlp>
+   export TF_VAR_otlp_headers='<Authorization=Basic%20...>'
+   ```
+
+7. Create the environments:
 
    ```bash
    export TF_VAR_project_id=<project-id>
@@ -150,4 +159,5 @@ Open **Actions**, then **Deploy**, then **Run workflow**, and enter the previous
 - **Separate runtime identities:** each environment runs as its own service account with no project-level roles.
 - **State bucket:** versioned, with public access prevention and uniform access control.
 - **Database password never in state:** Terraform reads it through an ephemeral resource and writes it to Secret Manager as a write-only value. Each environment's runtime identity can read only its own secret.
+- **Grafana credentials never in state:** they are written to Secret Manager the same way, with one secret per environment.
 - **Encrypted connections:** the JDBC URL requires TLS (`sslmode=require`).

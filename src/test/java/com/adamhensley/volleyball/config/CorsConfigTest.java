@@ -38,7 +38,7 @@ class CorsConfigTest {
             mockMvc.perform(options("/api/v1/status")
                             .header(HttpHeaders.ORIGIN, CLIENT)
                             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PUT")
-                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"))
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type, traceparent"))
                     .andExpect(status().isOk())
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, CLIENT));
         }

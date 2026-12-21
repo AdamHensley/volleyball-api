@@ -71,6 +71,33 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      # Standard OpenTelemetry settings, which Spring Boot maps onto its own.
+      # The app sends no telemetry without them.
+      dynamic "env" {
+        for_each = {
+          OTEL_EXPORTER_OTLP_ENDPOINT = var.otlp_endpoint
+          OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment.name=${var.environment}"
+          # Trace every request, unless the browser decided not to sample it.
+          OTEL_TRACES_SAMPLER   = "parentbased_always_on"
+          OTEL_METRICS_EXPORTER = "otlp"
+          OTEL_LOGS_EXPORTER    = "otlp"
+        }
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      env {
+        name = "OTEL_EXPORTER_OTLP_HEADERS"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.otlp_headers.secret_id
+            version = "latest"
+          }
+        }
+      }
+
       resources {
         limits = {
           cpu    = var.cpu
@@ -98,11 +125,13 @@ resource "google_cloud_run_v2_service" "api" {
     }
   }
 
-  # The runtime identity must be able to read the secret before a revision
+  # The runtime identity must be able to read each secret before a revision
   # that references it can start.
   depends_on = [
     google_secret_manager_secret_version.db_password,
     google_secret_manager_secret_iam_member.runtime_db_password,
+    google_secret_manager_secret_version.otlp_headers,
+    google_secret_manager_secret_iam_member.runtime_otlp_headers,
   ]
 
   lifecycle {
