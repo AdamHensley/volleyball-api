@@ -56,6 +56,11 @@ Staging and production run on Google Cloud Run, defined in Terraform under [`inf
 A one-time bootstrap script sets up keyless deploys from GitHub Actions. See
 [infra/README.md](infra/README.md).
 
+## Observability
+
+Traces, metrics and logs go to Grafana Cloud through OpenTelemetry, with a dashboard for latency and
+error rate. See [observability/README.md](observability/README.md).
+
 ## API collection
 
 The [`bruno/`](bruno/) folder has a [Bruno](https://www.usebruno.com/) request for every endpoint,

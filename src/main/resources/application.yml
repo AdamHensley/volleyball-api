@@ -16,6 +16,34 @@ management:
     health:
       probes:
         enabled: true
+  # Telemetry is off unless the standard OTEL_* environment variables turn it on, which Terraform
+  # does for staging and production. Spring Boot maps those variables onto the properties below.
+  # The localhost endpoints are placeholders: the native image needs them to include the exporters.
+  opentelemetry:
+    resource-attributes:
+      # Keeps metrics from two instances of the service apart.
+      service.instance.id: ${random.uuid}
+    tracing:
+      sampler: always-off
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+        url: http://localhost:4318/v1/metrics
+  metrics:
+    tags:
+      environment: ${spring.profiles.active:local}
 
 springdoc:
   api-docs:

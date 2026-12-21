@@ -21,6 +21,8 @@
         <java.version>21</java.version>
         <springdoc.version>3.3.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
+        <!-- Built against the OpenTelemetry version that Spring Boot manages (1.68). Upgrade the two together. -->
+        <opentelemetry-logback.version>2.34.0-alpha</opentelemetry-logback.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
     </properties>
 
@@ -36,6 +38,15 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+            <version>${opentelemetry-logback.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -60,6 +71,17 @@
                         <goals>
                             <goal>build-info</goal>
                         </goals>
+                    </execution>
+                    <!-- A native image decides which beans exist at build time, so the exporters must be on
+                         here. Whether they send anything is still decided at runtime. -->
+                    <execution>
+                        <id>process-aot</id>
+                        <configuration>
+                            <arguments>
+                                <argument>--management.otlp.metrics.export.enabled=true</argument>
+                                <argument>--management.logging.export.otlp.enabled=true</argument>
+                            </arguments>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
