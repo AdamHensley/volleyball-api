@@ -1,0 +1,28 @@
+meta {
+  name: Create player (signed out)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/players
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Sam Rivera",
+    "gender": "WOMAN",
+    "rating": 3.5
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Adds a player to the signed-in organizer's list. Gender is WOMAN or MAN. Rating is 1 to 5, with at
+  most one decimal place.
+}

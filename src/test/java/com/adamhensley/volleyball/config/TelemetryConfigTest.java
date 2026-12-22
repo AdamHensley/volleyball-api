@@ -1,9 +1,11 @@
 package com.adamhensley.volleyball.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
@@ -45,6 +47,26 @@ class TelemetryConfigTest {
             assertThat(span.getTraceId()).isEqualTo(TRACE_ID);
             assertThat(span.getParentSpanId()).isEqualTo(BROWSER_SPAN_ID);
         });
+    }
+
+    @Test
+    void tracesQueriesWithoutTheirValues() throws Exception {
+        String organizer = "organizer-who-stays-private";
+        mockMvc.perform(get("/api/v1/players").with(jwt().jwt(token -> token.subject(organizer))))
+                .andExpect(status().isOk());
+
+        SpanData request = SPANS.stream()
+                .filter(span -> span.getKind() == SpanKind.SERVER)
+                .findFirst()
+                .orElseThrow();
+        assertThat(SPANS)
+                .filteredOn(span -> span.getKind() == SpanKind.CLIENT)
+                .singleElement()
+                .satisfies(query -> {
+                    assertThat(query.getParentSpanId()).isEqualTo(request.getSpanId());
+                    assertThat(query.getAttributes().toString()).contains("FROM players");
+                });
+        assertThat(SPANS).noneMatch(span -> span.toString().contains(organizer));
     }
 
     @Test

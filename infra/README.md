@@ -46,7 +46,7 @@ The Cloud Run service gets the standard Spring Boot settings:
 | `SPRING_DATASOURCE_USERNAME` | `volleyball_api` |
 | `SPRING_DATASOURCE_PASSWORD` | the secret, latest version |
 
-They take effect as soon as the app adds a JDBC driver; until then Spring ignores them.
+The app connects with these when it starts, and applies any new schema migrations.
 
 To rotate the password, reset it in the Neon console, then run `terraform apply -var=db_password_version=2`
 (any new number) and redeploy so new instances pick up the new secret version.

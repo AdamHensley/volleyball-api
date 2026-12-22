@@ -1,0 +1,4 @@
+# Added to the main application.yml. Testcontainers starts one Postgres for the whole test run.
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:17-alpine:///volleyball
