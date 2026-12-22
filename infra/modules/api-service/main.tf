@@ -49,8 +49,7 @@ resource "google_cloud_run_v2_service" "api" {
         value = join(",", var.cors_allowed_origins)
       }
 
-      # Standard Spring Boot datasource settings. They take effect once the
-      # app adds a JDBC driver; until then Spring ignores them.
+      # Standard Spring Boot datasource settings.
       env {
         name  = "SPRING_DATASOURCE_URL"
         value = "jdbc:postgresql://${neon_project.db.primary_compute.host}/${neon_project.db.database_name}?sslmode=require"

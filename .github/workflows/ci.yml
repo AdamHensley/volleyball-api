@@ -62,6 +62,9 @@ jobs:
         with:
           name: app-jar
 
+      - name: Start database
+        run: docker compose up -d --wait
+
       - name: Start API
         run: |
           nohup java -jar volleyball-api-*.jar > app.log 2>&1 &
@@ -93,10 +96,13 @@ jobs:
       - name: Build native image
         run: docker build -t volleyball-api:ci .
 
+      - name: Start database
+        run: docker compose up -d --wait
+
       - name: Start container and measure cold start
         run: |
           start=$(date +%s%N)
-          docker run -d --name api -p 8080:8080 volleyball-api:ci
+          docker run -d --name api --network host volleyball-api:ci
           for i in $(seq 1 600); do
             if curl -sf http://localhost:8080/actuator/health/readiness > /dev/null; then
               ready_ms=$(( ($(date +%s%N) - start) / 1000000 ))

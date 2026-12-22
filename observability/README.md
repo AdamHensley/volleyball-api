@@ -14,8 +14,8 @@ free-tier stack. `environment` tells them apart.
 browser (Faro) --traceparent header--> API (Spring Boot) --> database
 ```
 
-The database step appears once the API makes queries, which starts with the players feature. It
-needs a JDBC observation library, such as `datasource-micrometer-spring-boot`, added with the driver.
+Each query is its own span, added by OpenTelemetry's JDBC library. Spans show the SQL with placeholders,
+never the values, so player names stay out of Grafana.
 
 ## Setup
 

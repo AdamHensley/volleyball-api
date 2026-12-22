@@ -23,7 +23,8 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Anyone can read. Changing anything takes a sign-in, sent as a bearer token.
+ * Anyone can read, except for an organizer's own data, such as their player list. Changing anything takes a
+ * sign-in, sent as a bearer token.
  *
  * <p>Firebase Authentication handles the sign-in itself (Google, Apple or an emailed link) and issues the
  * same kind of token for all of them, so nothing here depends on which one was used.
@@ -48,7 +49,7 @@ public class SecurityConfig {
         return http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests.requestMatchers("/api/v1/me")
+                .authorizeHttpRequests(requests -> requests.requestMatchers("/api/v1/me", "/api/v1/players/**")
                         .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**")
                         .permitAll()

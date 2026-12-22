@@ -1,11 +1,33 @@
 spring:
   application:
     name: volleyball-api
+  jackson:
+    datatype:
+      enum:
+        # Otherwise a skill level of 3 would be read as the fourth level.
+        fail-on-numbers-for-enums: true
+  datasource:
+    # The database in compose.yaml. Terraform sets SPRING_DATASOURCE_URL, _USERNAME and _PASSWORD
+    # for staging and production.
+    url: jdbc:postgresql://localhost:5432/volleyball
+    username: volleyball
+    password: volleyball
+    hikari:
+      maximum-pool-size: 5
+      # Neon suspends the database after 5 minutes without queries. Holding no idle connections and
+      # sending no keepalives lets it.
+      minimum-idle: 0
+      keepalive-time: 0
 
 server:
   # Cloud Run sets PORT; default to 8080 locally.
   port: ${PORT:8080}
   shutdown: graceful
+
+logging:
+  level:
+    # Logs each refused request with the values in it, which would put player names in the logs.
+    org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: error
 
 management:
   endpoints:

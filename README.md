@@ -7,9 +7,10 @@ Client: [volleyball-web](https://github.com/AdamHensley/volleyball-web)
 
 ## Run locally
 
-Requires Java 21. The Maven wrapper downloads Maven for you.
+Requires Java 21 and Docker, which runs the Postgres database. The Maven wrapper downloads Maven for you.
 
 ```bash
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
@@ -30,6 +31,7 @@ one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks th
 issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
 
 - **Reading** (`GET`) is public, so players don't need an account.
+- **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
@@ -42,12 +44,19 @@ works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
 2. **Settings > Authorized domains:** add `hensley-volleyball-staging.web.app`, `hensley-volleyball.web.app` and `localhost`.
 3. **Apple** needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Follow [Firebase's Apple guide](https://firebase.google.com/docs/auth/web/apple), then set `VITE_APPLE_SIGN_IN=true` in volleyball-web.
 
+## Database
+
+Postgres, with the schema in versioned [Flyway](https://documentation.red-gate.com/flyway) migrations that run when the
+API starts. To change the schema, add the next `V<number>__<description>.sql`. Never edit one that has
+been merged, because Flyway refuses to start when an applied migration has changed.
+
 ## Build and test
 
 ```bash
 ./mvnw verify
 ```
 
+The tests start their own Postgres with [Testcontainers](https://testcontainers.com), so Docker must be running.
 `verify` also checks formatting. Run `./mvnw spotless:apply` to fix it.
 
 The build also writes the OpenAPI spec to `target/openapi.json`. The client generates its
@@ -61,7 +70,8 @@ a user waiting.
 
 ```bash
 docker build -t volleyball-api .
-docker run --rm -p 8080:8080 volleyball-api
+docker compose up -d --wait
+docker run --rm --network host volleyball-api
 ```
 
 - **Build stage:** compiles the native binary with GraalVM. This takes a few minutes and needs several GB of memory.
@@ -102,7 +112,9 @@ opens weekly update PRs for Maven dependencies and GitHub Actions.
 src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
   auth/                           sign-in and access rules
+  players/                        each organizer's player list
   status/                         status endpoint
+src/main/resources/db/migration/  database schema, applied by Flyway at startup
 ```
 
 Code is organized by feature (players, events, teams, brackets) rather than by layer.
