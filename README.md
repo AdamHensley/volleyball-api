@@ -22,6 +22,26 @@ Requires Java 21. The Maven wrapper downloads Maven for you.
 
 The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 
+## Sign-in
+
+Organizers sign in with Google, Apple or a link sent to their email.
+[Firebase Authentication](https://firebase.google.com/docs/auth) runs all three and gives the client
+one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks the token's signature,
+issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
+
+- **Reading** (`GET`) is public, so players don't need an account.
+- **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
+- **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
+
+Every environment, including local, uses the Firebase project set in `application.yml`, so one account
+works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
+
+**One-time setup** in the [Firebase console](https://console.firebase.google.com), under Authentication:
+
+1. **Sign-in method:** enable Google, and Email/Password with **Email link (passwordless sign-in)** on.
+2. **Settings > Authorized domains:** add `hensley-volleyball-staging.web.app`, `hensley-volleyball.web.app` and `localhost`.
+3. **Apple** needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Follow [Firebase's Apple guide](https://firebase.google.com/docs/auth/web/apple), then set `VITE_APPLE_SIGN_IN=true` in volleyball-web.
+
 ## Build and test
 
 ```bash
@@ -81,6 +101,7 @@ opens weekly update PRs for Maven dependencies and GitHub Actions.
 ```
 src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
+  auth/                           sign-in and access rules
   status/                         status endpoint
 ```
 
