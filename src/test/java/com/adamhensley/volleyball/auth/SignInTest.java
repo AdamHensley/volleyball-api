@@ -35,20 +35,20 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Runs real signed tokens through the real decoder. A local server stands in for Google's public keys.
+ * Runs real signed tokens through the real decoder. A local server stands in for Firebase's public keys.
  */
 @SpringBootTest(
         properties = {
-            "app.auth.google-client-id=" + GoogleSignInTest.CLIENT_ID,
-            "app.cors.allowed-origins=" + GoogleSignInTest.WEB_CLIENT
+            "app.auth.firebase-project-id=" + SignInTest.PROJECT_ID,
+            "app.cors.allowed-origins=" + SignInTest.WEB_CLIENT
         })
 @AutoConfigureMockMvc
-class GoogleSignInTest {
+class SignInTest {
 
-    static final String CLIENT_ID = "volleyball.apps.googleusercontent.com";
+    static final String PROJECT_ID = "volleyball-test";
     static final String WEB_CLIENT = "https://client.example";
 
-    private static final RSAKey GOOGLE_KEY = newKey();
+    private static final RSAKey FIREBASE_KEY = newKey();
     private static final HttpServer KEY_SERVER = serveKeys();
 
     @Autowired
@@ -68,7 +68,7 @@ class GoogleSignInTest {
 
     @Test
     void returnsTheSignedInOrganizer() throws Exception {
-        getMe(sign(validClaims(), GOOGLE_KEY))
+        getMe(sign(validClaims(), FIREBASE_KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("1234567890"))
                 .andExpect(jsonPath("$.name").value("Sam Rivera"))
@@ -76,20 +76,32 @@ class GoogleSignInTest {
     }
 
     @Test
-    void refusesATokenIssuedToAnotherSite() throws Exception {
-        getMe(sign(validClaims().audience("other.apps.googleusercontent.com"), GOOGLE_KEY))
-                .andExpect(status().isUnauthorized());
+    void usesTheEmailWhenThereIsNoName() throws Exception {
+        getMe(sign(validClaims().claim("name", null), FIREBASE_KEY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("sam@example.com"));
+    }
+
+    @Test
+    void refusesAnUnverifiedEmail() throws Exception {
+        getMe(sign(validClaims().claim("email_verified", false), FIREBASE_KEY)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refusesATokenForAnotherProject() throws Exception {
+        getMe(sign(validClaims().audience("other-project"), FIREBASE_KEY)).andExpect(status().isUnauthorized());
     }
 
     @Test
     void refusesATokenFromAnotherIssuer() throws Exception {
-        getMe(sign(validClaims().issuer("https://issuer.example"), GOOGLE_KEY)).andExpect(status().isUnauthorized());
+        getMe(sign(validClaims().issuer("https://securetoken.google.com/other-project"), FIREBASE_KEY))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void refusesAnExpiredToken() throws Exception {
         Date anHourAgo = Date.from(Instant.now().minus(Duration.ofHours(1)));
-        getMe(sign(validClaims().expirationTime(anHourAgo), GOOGLE_KEY)).andExpect(status().isUnauthorized());
+        getMe(sign(validClaims().expirationTime(anHourAgo), FIREBASE_KEY)).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -105,7 +117,7 @@ class GoogleSignInTest {
     @Test
     void letsASignedInOrganizerThroughToTheEndpoint() throws Exception {
         mockMvc.perform(post("/api/v1/anything")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(validClaims(), GOOGLE_KEY)))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(validClaims(), FIREBASE_KEY)))
                 .andExpect(status().isNotFound());
     }
 
@@ -123,11 +135,12 @@ class GoogleSignInTest {
 
     private static JWTClaimsSet.Builder validClaims() {
         return new JWTClaimsSet.Builder()
-                .issuer("https://accounts.google.com")
-                .audience(CLIENT_ID)
+                .issuer("https://securetoken.google.com/" + PROJECT_ID)
+                .audience(PROJECT_ID)
                 .subject("1234567890")
                 .claim("name", "Sam Rivera")
                 .claim("email", "sam@example.com")
+                .claim("email_verified", true)
                 .issueTime(new Date())
                 .expirationTime(Date.from(Instant.now().plus(Duration.ofHours(1))));
     }
@@ -135,7 +148,7 @@ class GoogleSignInTest {
     private static String sign(JWTClaimsSet.Builder claims, RSAKey key) throws JOSEException {
         SignedJWT jwt = new SignedJWT(
                 new JWSHeader.Builder(JWSAlgorithm.RS256)
-                        .keyID(GOOGLE_KEY.getKeyID())
+                        .keyID(FIREBASE_KEY.getKeyID())
                         .build(),
                 claims.build());
         jwt.sign(new RSASSASigner(key));
@@ -144,7 +157,7 @@ class GoogleSignInTest {
 
     private static RSAKey newKey() {
         try {
-            return new RSAKeyGenerator(2048).keyID("google-key").generate();
+            return new RSAKeyGenerator(2048).keyID("firebase-key").generate();
         } catch (JOSEException e) {
             throw new IllegalStateException(e);
         }
@@ -153,7 +166,7 @@ class GoogleSignInTest {
     private static HttpServer serveKeys() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            byte[] keys = new JWKSet(GOOGLE_KEY.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
+            byte[] keys = new JWKSet(FIREBASE_KEY.toPublicJWK()).toString().getBytes(StandardCharsets.UTF_8);
             server.createContext("/certs", exchange -> {
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, keys.length);

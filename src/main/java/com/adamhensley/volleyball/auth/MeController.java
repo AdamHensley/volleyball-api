@@ -20,7 +20,7 @@ public class MeController {
 
     @GetMapping
     @Operation(operationId = "getMe", summary = "The signed-in organizer")
-    @SecurityRequirement(name = SecurityConfig.GOOGLE_SIGN_IN)
+    @SecurityRequirement(name = SecurityConfig.SIGN_IN)
     @ApiResponse(responseCode = "200", description = "Signed in", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content)
     public Organizer getMe(@Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {

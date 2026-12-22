@@ -17,30 +17,31 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Anyone can read. Changing anything takes a Google sign-in, sent as a bearer token.
+ * Anyone can read. Changing anything takes a sign-in, sent as a bearer token.
+ *
+ * <p>Firebase Authentication handles the sign-in itself (Google, Apple or an emailed link) and issues the
+ * same kind of token for all of them, so nothing here depends on which one was used.
  *
  * <p>There are no cookies, so requests from other sites carry no credentials and CSRF protection
  * isn't needed.
  */
 @Configuration(proxyBeanMethods = false)
 @SecurityScheme(
-        name = SecurityConfig.GOOGLE_SIGN_IN,
+        name = SecurityConfig.SIGN_IN,
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "Google ID token")
+        description = "Firebase ID token")
 public class SecurityConfig {
 
     /** Name of the security scheme in the OpenAPI spec. */
-    public static final String GOOGLE_SIGN_IN = "google";
-
-    /** Google documents both forms. */
-    private static final List<String> GOOGLE_ISSUERS = List.of("https://accounts.google.com", "accounts.google.com");
+    public static final String SIGN_IN = "firebase";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -65,20 +66,23 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(
             @Value("${app.auth.jwk-set-uri}") String jwkSetUri,
-            @Value("${app.auth.google-client-id}") String clientId) {
+            @Value("${app.auth.firebase-project-id}") String projectId) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
-        decoder.setJwtValidator(googleTokenValidator(clientId));
+        decoder.setJwtValidator(firebaseTokenValidator(projectId));
         return decoder;
     }
 
-    private static OAuth2TokenValidator<Jwt> googleTokenValidator(String clientId) {
+    private static OAuth2TokenValidator<Jwt> firebaseTokenValidator(String projectId) {
+        // Every Firebase project shares the same signing keys, so these two checks are what keep out
+        // tokens from other projects.
         return new DelegatingOAuth2TokenValidator<>(
                 new JwtTimestampValidator(),
-                new JwtClaimValidator<Object>(
-                        JwtClaimNames.ISS, issuer -> issuer != null && GOOGLE_ISSUERS.contains(issuer.toString())),
-                // Without this check, a token issued to any other site that uses Google sign-in would work here.
+                new JwtIssuerValidator("https://securetoken.google.com/" + projectId),
                 new JwtClaimValidator<List<String>>(
                         JwtClaimNames.AUD,
-                        audience -> !clientId.isBlank() && audience != null && audience.contains(clientId)));
+                        audience -> !projectId.isBlank() && audience != null && audience.contains(projectId)),
+                // Emailed links need Firebase's password sign-up switched on, and that lets anyone register
+                // an address they don't own. Those accounts stay unverified.
+                new JwtClaimValidator<Boolean>("email_verified", Boolean.TRUE::equals));
     }
 }
