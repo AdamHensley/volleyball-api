@@ -33,9 +33,8 @@ issuer, audience and expiry, and that the email is verified. It stores no passwo
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
-`FIREBASE_PROJECT_ID` sets which project the tokens must come from. Without it, every token is
-refused and public endpoints work as usual. Staging and production share one Firebase project, so
-one account works in both.
+Every environment, including local, uses the Firebase project set in `application.yml`, so one account
+works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
 
 **One-time setup** in the [Firebase console](https://console.firebase.google.com), under Authentication:
 
