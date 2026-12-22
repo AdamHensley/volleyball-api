@@ -92,8 +92,9 @@ resource "google_cloud_run_v2_service" "api" {
         name = "OTEL_EXPORTER_OTLP_HEADERS"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.otlp_headers.secret_id
-            version = "latest"
+            secret = google_secret_manager_secret.otlp_headers.secret_id
+            # A fixed version, so replacing the credentials also restarts the service with them.
+            version = google_secret_manager_secret_version.otlp_headers.version
           }
         }
       }

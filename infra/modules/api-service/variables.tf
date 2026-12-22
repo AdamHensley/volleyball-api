@@ -133,6 +133,14 @@ variable "otlp_headers" {
     condition     = startswith(var.otlp_headers, "Authorization=Basic%20")
     error_message = "Use the whole value, starting with Authorization=Basic%20."
   }
+
+  # Grafana answers a malformed value with a 401, so catch one here instead.
+  validation {
+    condition = can(regex("^[0-9]+:.+", base64decode(replace(
+      trimprefix(trimspace(var.otlp_headers), "Authorization=Basic%20"), "%3D", "="
+    ))))
+    error_message = "Use the whole value from Grafana's OpenTelemetry page: Authorization=Basic%20, then the encoded instance ID and token. The token alone (glc_...) doesn't work."
+  }
 }
 
 variable "otlp_headers_version" {

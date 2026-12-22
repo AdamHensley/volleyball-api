@@ -20,6 +20,11 @@ resource "google_secret_manager_secret_version" "otlp_headers" {
   secret                 = google_secret_manager_secret.otlp_headers.id
   secret_data_wo         = var.otlp_headers
   secret_data_wo_version = var.otlp_headers_version
+
+  # Keep the old value until the service has switched to the new one.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # Only this environment's runtime identity can read its own secret.
