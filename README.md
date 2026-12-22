@@ -22,6 +22,31 @@ Requires Java 21. The Maven wrapper downloads Maven for you.
 
 The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 
+## Sign-in
+
+Organizers sign in with Google. The client gets an ID token from Google and sends it as
+`Authorization: Bearer <token>`. The API checks the token's signature, issuer, expiry and audience,
+and keeps no session or password of its own.
+
+- **Reading** (`GET`) is public, so players don't need an account.
+- **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
+- **`Organizer.id`** is Google's permanent account ID. Use it to record who owns something. Emails can change.
+
+`GOOGLE_CLIENT_ID` sets which OAuth client the tokens must come from. Without it, every token is
+refused and public endpoints work as usual.
+
+**One-time setup:** in the Google Cloud console, open
+[Google Auth Platform](https://console.cloud.google.com/auth/clients), fill in the branding page, and
+create one **Web application** client per environment. Google offers no API for this, so it isn't in
+Terraform. No redirect URI or client secret is needed.
+
+| Client | Authorized JavaScript origins |
+|---|---|
+| Staging and local | `https://hensley-volleyball-staging.web.app`, `http://localhost`, `http://localhost:5173` |
+| Production | `https://hensley-volleyball.web.app` |
+
+Separate clients keep a staging token from working in production.
+
 ## Build and test
 
 ```bash
@@ -81,6 +106,7 @@ opens weekly update PRs for Maven dependencies and GitHub Actions.
 ```
 src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
+  auth/                           Google sign-in and access rules
   status/                         status endpoint
 ```
 

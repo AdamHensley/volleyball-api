@@ -58,6 +58,12 @@ app:
     # Comma-separated origins allowed to call /api from a browser. Terraform sets this to the
     # environment's own web client. Empty locally, where the Vite dev server proxies /api.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  auth:
+    # OAuth client ID that Google sign-in tokens must be issued for. Not a secret, and the same
+    # value as VITE_GOOGLE_CLIENT_ID in volleyball-web. While it's empty, every token is refused.
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+    # Google's public keys, fetched when the first token arrives.
+    jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
   telemetry:
     flush-on-liveness: false
 

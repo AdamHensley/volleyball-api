@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
+import org.springframework.security.config.observation.SecurityObservationSettings;
 
 /** What Spring Boot's OpenTelemetry support leaves to the application. */
 @Configuration(proxyBeanMethods = false)
@@ -18,6 +19,12 @@ public class TelemetryConfig {
     ObservationPredicate ignoreActuatorRequests() {
         return (name, context) -> !(context instanceof ServerRequestObservationContext request
                 && request.getCarrier().getRequestURI().startsWith("/actuator"));
+    }
+
+    /** Spring Security would add four spans to every request, and trace health probes too. */
+    @Bean
+    SecurityObservationSettings noSecuritySpans() {
+        return SecurityObservationSettings.noObservations();
     }
 
     /**
