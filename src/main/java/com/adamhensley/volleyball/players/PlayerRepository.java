@@ -20,7 +20,7 @@ class PlayerRepository {
 
     List<Player> findAll(String organizerId) {
         return jdbc.sql("""
-                        SELECT id, name, gender, rating FROM players
+                        SELECT id, name, gender, skill_level FROM players
                         WHERE organizer_id = :organizerId
                         ORDER BY lower(name), id
                         """)
@@ -31,29 +31,29 @@ class PlayerRepository {
 
     Player create(String organizerId, PlayerRequest player) {
         return jdbc.sql("""
-                        INSERT INTO players (organizer_id, name, gender, rating)
-                        VALUES (:organizerId, :name, :gender, :rating)
-                        RETURNING id, name, gender, rating
+                        INSERT INTO players (organizer_id, name, gender, skill_level)
+                        VALUES (:organizerId, :name, :gender, :skillLevel)
+                        RETURNING id, name, gender, skill_level
                         """)
                 .param("organizerId", organizerId)
                 .param("name", player.name())
                 .param("gender", player.gender().name())
-                .param("rating", player.rating())
+                .param("skillLevel", player.skillLevel().name())
                 .query(PlayerRepository::toPlayer)
                 .single();
     }
 
     Optional<Player> update(String organizerId, UUID id, PlayerRequest player) {
         return jdbc.sql("""
-                        UPDATE players SET name = :name, gender = :gender, rating = :rating
+                        UPDATE players SET name = :name, gender = :gender, skill_level = :skillLevel
                         WHERE id = :id AND organizer_id = :organizerId
-                        RETURNING id, name, gender, rating
+                        RETURNING id, name, gender, skill_level
                         """)
                 .param("organizerId", organizerId)
                 .param("id", id)
                 .param("name", player.name())
                 .param("gender", player.gender().name())
-                .param("rating", player.rating())
+                .param("skillLevel", player.skillLevel().name())
                 .query(PlayerRepository::toPlayer)
                 .optional();
     }
@@ -71,6 +71,6 @@ class PlayerRepository {
                 row.getObject("id", UUID.class),
                 row.getString("name"),
                 Gender.valueOf(row.getString("gender")),
-                row.getBigDecimal("rating"));
+                SkillLevel.valueOf(row.getString("skill_level")));
     }
 }

@@ -31,7 +31,7 @@ one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks th
 issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
 
 - **Reading** (`GET`) is public, so players don't need an account.
-- **Player lists are private.** They hold names, genders and ratings, so each organizer sees and changes only their own.
+- **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 

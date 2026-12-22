@@ -1,6 +1,11 @@
 spring:
   application:
     name: volleyball-api
+  jackson:
+    datatype:
+      enum:
+        # Otherwise a skill level of 3 would be read as the fourth level.
+        fail-on-numbers-for-enums: true
   datasource:
     # The database in compose.yaml. Terraform sets SPRING_DATASOURCE_URL, _USERNAME and _PASSWORD
     # for staging and production.

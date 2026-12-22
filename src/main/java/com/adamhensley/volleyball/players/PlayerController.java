@@ -50,7 +50,7 @@ public class PlayerController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "createPlayer", summary = "Add a player")
     @ApiResponse(responseCode = "201", description = "Added", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "Invalid name, gender or rating", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Invalid name, gender or skill level", content = @Content)
     public Player createPlayer(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token, @Valid @RequestBody PlayerRequest player) {
         return players.create(token.getSubject(), player);
@@ -59,7 +59,7 @@ public class PlayerController {
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(operationId = "updatePlayer", summary = "Change a player")
     @ApiResponse(responseCode = "200", description = "Changed", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "Invalid name, gender or rating", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Invalid name, gender or skill level", content = @Content)
     @ApiResponse(responseCode = "404", description = "Not on your list", content = @Content)
     public Player updatePlayer(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token,

@@ -14,6 +14,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,20 +32,20 @@ import org.springframework.transaction.annotation.Transactional;
 class PlayerControllerTest {
 
     private static final String SAM = """
-            {"name": "Sam Rivera", "gender": "WOMAN", "rating": 3.5}""";
+            {"name": "Sam Rivera", "gender": "WOMAN", "skillLevel": "BB"}""";
 
     @Autowired
     private MockMvc mockMvc;
 
     @Test
     void addsPlayersAndListsThemByName() throws Exception {
-        add("ana", "{\"name\": \"  zoe Park \", \"gender\": \"WOMAN\", \"rating\": 5}")
+        add("ana", "{\"name\": \"  zoe Park \", \"gender\": \"WOMAN\", \"skillLevel\": \"AAA\"}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.name").value("zoe Park"))
                 .andExpect(jsonPath("$.gender").value("WOMAN"))
-                .andExpect(jsonPath("$.rating").value(5.0));
-        add("ana", "{\"name\": \"Alex Kim\", \"gender\": \"MAN\", \"rating\": 1}")
+                .andExpect(jsonPath("$.skillLevel").value("AAA"));
+        add("ana", "{\"name\": \"Alex Kim\", \"gender\": \"MAN\", \"skillLevel\": \"C\"}")
                 .andExpect(status().isCreated());
         add("ana", SAM).andExpect(status().isCreated());
 
@@ -55,7 +56,7 @@ class PlayerControllerTest {
     void changesAPlayer() throws Exception {
         String id = addSamTo("ana");
 
-        as("ana", put("/api/v1/players/" + id), "{\"name\": \"Sam Lee\", \"gender\": \"MAN\", \"rating\": 4}")
+        as("ana", put("/api/v1/players/" + id), "{\"name\": \"Sam Lee\", \"gender\": \"MAN\", \"skillLevel\": \"A\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id));
 
@@ -63,7 +64,7 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Sam Lee"))
                 .andExpect(jsonPath("$[0].gender").value("MAN"))
-                .andExpect(jsonPath("$[0].rating").value(4.0));
+                .andExpect(jsonPath("$[0].skillLevel").value("A"));
     }
 
     @Test
@@ -90,14 +91,13 @@ class PlayerControllerTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"name\": \"Sam\", \"gender\": \"WOMAN\", \"rating\": 0.9}",
-                "{\"name\": \"Sam\", \"gender\": \"WOMAN\", \"rating\": 5.1}",
-                "{\"name\": \"Sam\", \"gender\": \"WOMAN\", \"rating\": 3.25}",
+                "{\"name\": \"Sam\", \"gender\": \"WOMAN\", \"skillLevel\": \"D\"}",
+                "{\"name\": \"Sam\", \"gender\": \"WOMAN\", \"skillLevel\": 3}",
                 "{\"name\": \"Sam\", \"gender\": \"WOMAN\"}",
-                "{\"name\": \"Sam\", \"gender\": \"OTHER\", \"rating\": 3}",
-                "{\"name\": \"Sam\", \"rating\": 3}",
-                "{\"name\": \"  \", \"gender\": \"WOMAN\", \"rating\": 3}",
-                "{\"gender\": \"WOMAN\", \"rating\": 3}",
+                "{\"name\": \"Sam\", \"gender\": \"OTHER\", \"skillLevel\": \"B\"}",
+                "{\"name\": \"Sam\", \"skillLevel\": \"B\"}",
+                "{\"name\": \"  \", \"gender\": \"WOMAN\", \"skillLevel\": \"B\"}",
+                "{\"gender\": \"WOMAN\", \"skillLevel\": \"B\"}",
             })
     void refusesInvalidPlayers(String player) throws Exception {
         String id = addSamTo("ana");
@@ -106,6 +106,14 @@ class PlayerControllerTest {
         as("ana", put("/api/v1/players/" + id), player).andExpect(status().isBadRequest());
 
         list("ana").andExpect(jsonPath("$[*].name", contains("Sam Rivera")));
+    }
+
+    @ParameterizedTest
+    @EnumSource(SkillLevel.class)
+    void storesEverySkillLevel(SkillLevel level) throws Exception {
+        add("ana", SAM.replace("BB", level.name())).andExpect(status().isCreated());
+
+        list("ana").andExpect(jsonPath("$[0].skillLevel").value(level.name()));
     }
 
     @Test
