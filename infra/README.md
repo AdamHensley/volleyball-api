@@ -64,12 +64,25 @@ TLS, free at this size, and deployed with the same keyless login as the API.
 | | URL |
 |---|---|
 | Staging | https://hensley-volleyball-staging.web.app |
-| Production | https://hensley-volleyball.web.app |
+| Production | https://sandbaggersport.com (`www` redirects there) and https://hensley-volleyball.web.app |
 
-Terraform passes each site's URL to its own API as `CORS_ALLOWED_ORIGINS`, so a browser can call
+Terraform passes each site's addresses to its own API as `CORS_ALLOWED_ORIGINS`, so a browser can call
 the staging API only from the staging client, and the production API only from the production
 client. Site IDs are unique across all of Firebase. If one is taken, change it in
 `environments/<environment>/main.tf` and in volleyball-web's `deploy.yml`.
+
+### Custom domain
+
+`custom_domain` in `environments/production/main.tf` connects a domain to the site. To set one up:
+
+1. Run `terraform apply`. It doesn't wait for DNS. See the records Firebase asks for with
+   `terraform output web_dns_records`.
+2. Add them at the domain's registrar or DNS host. Remove any other `A`, `AAAA` or `CNAME` records on
+   the bare domain and `www`, such as a parking page. Keep the `TXT` record for good: it proves ownership.
+3. Wait for Firebase to issue the certificate, usually within a few hours and at most 24. Running
+   `terraform apply -refresh-only` updates `web_dns_records`, whose lists are empty when nothing is missing.
+4. Add the domain to Firebase sign-in's [authorized domains](../README.md#sign-in) and to the
+   [allowed origins in Grafana](../observability/README.md#setup).
 
 ## Who owns what
 

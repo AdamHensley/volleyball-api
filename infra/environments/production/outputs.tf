@@ -22,3 +22,8 @@ output "web_url" {
   description = "Public URL of the web client in this environment."
   value       = module.web.url
 }
+
+output "web_dns_records" {
+  description = "DNS changes the web client's domain still needs at the registrar."
+  value       = module.web.dns_records
+}

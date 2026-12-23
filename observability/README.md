@@ -39,7 +39,8 @@ never the values, so player names stay out of Grafana.
    (any new number). That also restarts the API with it. A `401` in the API's logs means Grafana didn't accept
    the value.
 4. In Grafana, open **Frontend Observability** and create an app named `volleyball-web`. Allow the origins
-   `https://hensley-volleyball-staging.web.app` and `https://hensley-volleyball.web.app`. Put the collector
+   `https://hensley-volleyball-staging.web.app`, `https://hensley-volleyball.web.app` and
+   `https://sandbaggersport.com`. Put the collector
    URL it gives you in volleyball-web's `.env.staging` and `.env.production` as `VITE_FARO_URL`. Browser
    logs are labelled with the name you give the app here.
 5. In Grafana, go to **Dashboards**, then **New**, then **Import**, and upload [`dashboard.json`](dashboard.json).
