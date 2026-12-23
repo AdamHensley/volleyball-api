@@ -1,6 +1,6 @@
 # volleyball-api
 
-Backend for a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
+Backend for Sandbagger Sport, a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
 Built with Spring Boot 4 on Java 21, deployed to Google Cloud Run.
 
 Client: [volleyball-web](https://github.com/AdamHensley/volleyball-web)
