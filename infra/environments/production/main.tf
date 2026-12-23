@@ -45,6 +45,8 @@ module "web" {
 
   project_id = var.project_id
   site_id    = "hensley-volleyball" # also set in volleyball-web's deploy workflow
+
+  custom_domain = "sandbaggersport.com" # also set in volleyball-web's deploy workflow
 }
 
 module "api" {
@@ -58,7 +60,7 @@ module "api" {
   deletion_protection = true
 
   # Only this environment's own client may call the API from a browser.
-  cors_allowed_origins = [module.web.url]
+  cors_allowed_origins = module.web.origins
 
   neon_org_id = var.neon_org_id
   db_max_cu   = 1

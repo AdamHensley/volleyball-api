@@ -1,6 +1,6 @@
 # volleyball-api
 
-Backend for a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
+Backend for Sandbagger Sport, a beach volleyball app: players, skill-balanced teams, tournaments and (later) leagues.
 Built with Spring Boot 4 on Java 21, deployed to Google Cloud Run.
 
 Client: [volleyball-web](https://github.com/AdamHensley/volleyball-web)
@@ -41,7 +41,7 @@ works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
 **One-time setup** in the [Firebase console](https://console.firebase.google.com), under Authentication:
 
 1. **Sign-in method:** enable Google, and Email/Password with **Email link (passwordless sign-in)** on.
-2. **Settings > Authorized domains:** add `hensley-volleyball-staging.web.app`, `hensley-volleyball.web.app` and `localhost`.
+2. **Settings > Authorized domains:** add `hensley-volleyball-staging.web.app`, `hensley-volleyball.web.app`, `sandbaggersport.com` and `localhost`.
 3. **Apple** needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Follow [Firebase's Apple guide](https://firebase.google.com/docs/auth/web/apple), then set `VITE_APPLE_SIGN_IN=true` in volleyball-web.
 
 ## Database

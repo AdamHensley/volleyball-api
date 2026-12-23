@@ -58,7 +58,7 @@ module "api" {
   deletion_protection = false
 
   # Only this environment's own client may call the API from a browser.
-  cors_allowed_origins = [module.web.url]
+  cors_allowed_origins = module.web.origins
 
   neon_org_id = var.neon_org_id
   db_max_cu   = 0.5
