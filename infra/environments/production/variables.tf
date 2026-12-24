@@ -24,6 +24,24 @@ variable "admin_emails" {
   }
 }
 
+variable "resend_api_key" {
+  description = "Resend API key (re_...), for sending email. Set with TF_VAR_resend_api_key."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = startswith(var.resend_api_key, "re_")
+    error_message = "Use the whole key, which starts with re_."
+  }
+}
+
+variable "resend_api_key_version" {
+  description = "Bump to write resend_api_key to Secret Manager again, for example after replacing the key."
+  type        = number
+  default     = 1
+}
+
 variable "otlp_endpoint" {
   description = "Grafana Cloud OTLP endpoint, for example https://otlp-gateway-prod-us-central-0.grafana.net/otlp. Set with TF_VAR_otlp_endpoint."
   type        = string

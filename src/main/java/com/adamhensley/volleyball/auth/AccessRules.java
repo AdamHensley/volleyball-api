@@ -35,6 +35,10 @@ class AccessRules {
         return email != null && adminEmails.contains(email.toLowerCase(Locale.ROOT));
     }
 
+    Set<String> adminEmails() {
+        return adminEmails;
+    }
+
     boolean isDirector(Jwt token) {
         return isAdmin(token) || directors.hasAccess(token.getSubject());
     }

@@ -76,6 +76,14 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  # The web client, for links in emails.
+  web-url: ${WEB_URL:http://localhost:5173}
+  email:
+    api-url: https://api.resend.com
+    # Terraform sets it for staging and production. If it's empty, no email is sent.
+    api-key: ${RESEND_API_KEY:}
+    # Resend's shared address, which can only email the owner of the Resend account.
+    from: ${EMAIL_FROM:Sandbagger Sport <onboarding@resend.dev>}
   cors:
     # Comma-separated origins allowed to call /api from a browser. Terraform sets this to the
     # environment's own web client. Empty locally, where the Vite dev server proxies /api.

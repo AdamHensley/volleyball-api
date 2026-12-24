@@ -34,17 +34,20 @@ class DirectorRepository {
                 .optional();
     }
 
-    /** Asking again changes nothing, so a declined request stays declined. */
-    void request(String accountId, String name, String email) {
-        jdbc.sql("""
+    /**
+     * Asking again changes nothing, so a declined request stays declined. Returns whether this is a new request.
+     */
+    boolean request(String accountId, String name, String email) {
+        return jdbc.sql("""
                         INSERT INTO director_requests (account_id, name, email)
                         VALUES (:accountId, :name, :email)
                         ON CONFLICT (account_id) DO NOTHING
                         """)
-                .param("accountId", accountId)
-                .param("name", name)
-                .param("email", email)
-                .update();
+                        .param("accountId", accountId)
+                        .param("name", name)
+                        .param("email", email)
+                        .update()
+                > 0;
     }
 
     /** Waiting requests first, oldest at the top. Then directors, then declined requests. */

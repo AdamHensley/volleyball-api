@@ -76,6 +76,29 @@ variable "admin_emails" {
   }
 }
 
+variable "web_url" {
+  description = "Public URL of the web client, for links in emails."
+  type        = string
+}
+
+variable "resend_api_key" {
+  description = "Resend API key (re_...), for sending email."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+
+  validation {
+    condition     = startswith(var.resend_api_key, "re_")
+    error_message = "Use the whole key, which starts with re_."
+  }
+}
+
+variable "resend_api_key_version" {
+  description = "Bump to write resend_api_key to Secret Manager again, for example after replacing the key."
+  type        = number
+  default     = 1
+}
+
 variable "deletion_protection" {
   description = "Block terraform destroy on the service."
   type        = bool

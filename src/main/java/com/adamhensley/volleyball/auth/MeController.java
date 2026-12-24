@@ -23,10 +23,12 @@ public class MeController {
 
     private final AccessRules access;
     private final DirectorRepository directors;
+    private final DirectorRequestAlert alert;
 
-    MeController(AccessRules access, DirectorRepository directors) {
+    MeController(AccessRules access, DirectorRepository directors, DirectorRequestAlert alert) {
         this.access = access;
         this.directors = directors;
+        this.alert = alert;
     }
 
     @GetMapping
@@ -50,8 +52,9 @@ public class MeController {
             description = "An admin sees your name and email address, and decides. Asking again changes nothing.")
     @ApiResponse(responseCode = "200", description = "Asked, now or before", useReturnTypeSchema = true)
     public Account requestDirector(@Parameter(hidden = true) @AuthenticationPrincipal Jwt token) {
-        if (!access.isDirector(token)) {
-            directors.request(token.getSubject(), nameIn(token), token.getClaimAsString("email"));
+        if (!access.isDirector(token)
+                && directors.request(token.getSubject(), nameIn(token), token.getClaimAsString("email"))) {
+            alert.send();
         }
         return getMe(token);
     }

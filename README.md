@@ -57,6 +57,8 @@ declines them, and can remove them later, under `/api/v1/admin/directors`. volle
 - **New endpoints for running events** go in `DIRECTOR_PATHS` in `SecurityConfig`, which is the one place that check is made.
 - **`director_access`** records how each person got access and when it ends, if it does, so that something other than an approval can grant it later. Everyone who had players or events before approvals began has it, as `EXISTING`.
 
+- **Admins get an email** about each new request, sent with [Resend](https://resend.com). It links to the page and doesn't say who asked, so that no one's details go to Resend. If sending fails, the request is kept and the API logs an error. Without `RESEND_API_KEY`, as when running locally, nothing is sent.
+
 To be an admin locally, start the API with your own address:
 
 ```bash
@@ -132,6 +134,7 @@ src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
   auth/                           sign-in, directors and access rules
   competitions/                   events: tournaments now, leagues later
+  email/                          sending email
   players/                        each organizer's player list
   status/                         status endpoint
   teams/                          the teams in an event

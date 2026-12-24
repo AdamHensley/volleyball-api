@@ -7,7 +7,7 @@ infra/
   bootstrap/bootstrap.sh       one-time project setup, run by the owner
   modules/api-service/         one environment: Cloud Run service, runtime identity, access,
                                Neon Postgres database, and its password and the
-                               Grafana Cloud credentials in Secret Manager
+                               Grafana Cloud and Resend credentials in Secret Manager
   modules/web-site/            one environment's Firebase Hosting site for volleyball-web
   environments/staging/        staging, built from the module
   environments/production/     production, built from the same module
@@ -87,7 +87,7 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
 ## Who owns what
 
 - **Bootstrap script:** things that must exist before Terraform or CI can run: APIs, the state bucket, the image registry, Firebase, the two deployer identities and keyless GitHub login, and the budget.
-- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database, the database password and Grafana credentials secrets, and the web client's hosting site.
+- **Terraform:** each environment's Cloud Run service, its runtime service account, public access, its Neon database, the database password, Grafana credentials and Resend key secrets, and the web client's hosting site.
 - **CI:** which image is running, and (from volleyball-web) which client build is published. Terraform ignores image changes, so a deploy never fights Terraform.
 
 ## First-time setup
@@ -134,7 +134,16 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
    export TF_VAR_admin_emails=<you@example.com>
    ```
 
-8. Create the environments:
+8. Create a free [Resend](https://resend.com) account **with that same email address**. It emails the admins when someone
+   asks to be a director. Until a domain is set up in Resend, it can email only the account's own address, so other
+   admins would stop the alert from being sent. Create an API key with **Sending access** and export it. Every
+   `terraform apply` needs it:
+
+   ```bash
+   export TF_VAR_resend_api_key=<re_...>
+   ```
+
+9. Create the environments:
 
    ```bash
    export TF_VAR_project_id=<project-id>
@@ -185,4 +194,5 @@ Open **Actions**, then **Deploy**, then **Run workflow**, and enter the previous
 - **State bucket:** versioned, with public access prevention and uniform access control.
 - **Database password never in state:** Terraform reads it through an ephemeral resource and writes it to Secret Manager as a write-only value. Each environment's runtime identity can read only its own secret.
 - **Grafana credentials never in state:** they are written to Secret Manager the same way, with one secret per environment.
+- **Resend API key never in state:** stored like the Grafana credentials. To replace it, export the new key and add `-var=resend_api_key_version=2` (any new number).
 - **Encrypted connections:** the JDBC URL requires TLS (`sslmode=require`).
