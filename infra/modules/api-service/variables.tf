@@ -66,6 +66,16 @@ variable "cors_allowed_origins" {
   default     = []
 }
 
+variable "admin_emails" {
+  description = "Email addresses of the people who approve directors, separated by commas."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@,]+@[^@,]+(,[^@,]+@[^@,]+)*$", var.admin_emails))
+    error_message = "Use one or more email addresses, separated by commas."
+  }
+}
+
 variable "deletion_protection" {
   description = "Block terraform destroy on the service."
   type        = bool

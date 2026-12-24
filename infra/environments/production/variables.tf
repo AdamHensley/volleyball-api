@@ -14,6 +14,16 @@ variable "neon_org_id" {
   type        = string
 }
 
+variable "admin_emails" {
+  description = "Email addresses of the people who approve directors, separated by commas. Set with TF_VAR_admin_emails."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@,]+@[^@,]+(,[^@,]+@[^@,]+)*$", var.admin_emails))
+    error_message = "Use one or more email addresses, separated by commas."
+  }
+}
+
 variable "otlp_endpoint" {
   description = "Grafana Cloud OTLP endpoint, for example https://otlp-gateway-prod-us-central-0.grafana.net/otlp. Set with TF_VAR_otlp_endpoint."
   type        = string

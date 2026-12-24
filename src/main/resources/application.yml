@@ -84,6 +84,9 @@ app:
     # Firebase project that sign-in tokens must come from. Not a secret, and the same value as
     # VITE_FIREBASE_PROJECT_ID in volleyball-web. If it's empty, every token is refused.
     firebase-project-id: ${FIREBASE_PROJECT_ID:volleyball-app-518220}
+    # Comma-separated email addresses of the people who approve directors. Kept out of the repository:
+    # Terraform sets it. If it's empty, nobody can approve anyone.
+    admin-emails: ${ADMIN_EMAILS:}
     # Firebase's public keys, fetched when the first token arrives.
     jwk-set-uri: https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com
   telemetry:

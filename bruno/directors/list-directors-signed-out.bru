@@ -1,0 +1,19 @@
+meta {
+  name: List directors (signed out)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/admin/directors
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Lists requests and directors, with names and email addresses. Only admins can see them.
+}

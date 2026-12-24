@@ -25,17 +25,18 @@ The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 
 ## Sign-in
 
-Organizers sign in with Google, Apple or a link sent to their email.
+People sign in with Google, Apple or a link sent to their email. Only approved directors can run events.
 [Firebase Authentication](https://firebase.google.com/docs/auth) runs all three and gives the client
 one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks the token's signature,
 issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
 
 - **Reading** (`GET`) is public, so players don't need an account.
+- **Running events takes approval.** Player lists, events and teams are only for directors, which is what the code calls organizers. See [Directors](#directors).
 - **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
 - **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event, without an account, until the day after it (in UTC).
 - **Teams are private.** They name players, so only the organizer sees them. An event's code does not show them.
-- **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
-- **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
+- **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in person and whether they are a director or an admin.
+- **`Account.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
 Every environment, including local, uses the Firebase project set in `application.yml`, so one account
 works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
@@ -45,6 +46,22 @@ works in all of them. Set `FIREBASE_PROJECT_ID` to use another project.
 1. **Sign-in method:** enable Google, and Email/Password with **Email link (passwordless sign-in)** on.
 2. **Settings > Authorized domains:** add `hensley-volleyball-staging.web.app`, `hensley-volleyball.web.app`, `sandbaggersport.com` and `localhost`.
 3. **Apple** needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. Follow [Firebase's Apple guide](https://firebase.google.com/docs/auth/web/apple), then set `VITE_APPLE_SIGN_IN=true` in volleyball-web.
+
+## Directors
+
+Someone who signs in asks to be a director with `PUT /api/v1/me/director-request`. An admin then approves or
+declines them, and can remove them later, under `/api/v1/admin/directors`. volleyball-web has a page for it at `/directors`.
+
+- **Admins** are the people whose email address is in `ADMIN_EMAILS`, separated by commas. They are directors too. The addresses are private, so they are never in this repository: Terraform sets them for staging and production. Without any, nobody can approve anyone.
+- **Access is in the database**, not in the sign-in token, because staging and production share one Firebase project. It is checked on every request, so removing a director takes effect at once. Their data is kept, and their events still open with their codes.
+- **New endpoints for running events** go in `DIRECTOR_PATHS` in `SecurityConfig`, which is the one place that check is made.
+- **`director_access`** records how each person got access and when it ends, if it does, so that something other than an approval can grant it later. Everyone who had players or events before approvals began has it, as `EXISTING`.
+
+To be an admin locally, start the API with your own address:
+
+```bash
+ADMIN_EMAILS=<your email> ./mvnw spring-boot:run
+```
 
 ## Database
 
@@ -113,7 +130,7 @@ opens weekly update PRs for Maven dependencies and GitHub Actions.
 ```
 src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
-  auth/                           sign-in and access rules
+  auth/                           sign-in, directors and access rules
   competitions/                   events: tournaments now, leagues later
   players/                        each organizer's player list
   status/                         status endpoint

@@ -1,0 +1,19 @@
+meta {
+  name: Remove director (signed out)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/admin/directors/nobody
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Removes a director. Only admins can. Their events and players are kept.
+}

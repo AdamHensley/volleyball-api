@@ -127,7 +127,14 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
    export TF_VAR_otlp_headers='<Authorization=Basic%20...>'
    ```
 
-7. Create the environments:
+7. Choose who approves directors, by the email address they sign in with. Separate several with commas. Keep the
+   addresses out of the repo. Every `terraform apply` needs them:
+
+   ```bash
+   export TF_VAR_admin_emails=<you@example.com>
+   ```
+
+8. Create the environments:
 
    ```bash
    export TF_VAR_project_id=<project-id>
@@ -139,6 +146,11 @@ client. Site IDs are unique across all of Firebase. If one is taken, change it i
    ```
 
    Each service starts with Google's placeholder "hello" image until the deploy pipeline ships the real one.
+
+### Changing the admins
+
+Export every variable from the steps above again, with the new list in `TF_VAR_admin_emails`, and run `terraform apply`
+in each environment. The service restarts with the new list.
 
 ## Deploys
 

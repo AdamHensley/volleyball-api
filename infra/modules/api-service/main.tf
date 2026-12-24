@@ -49,6 +49,11 @@ resource "google_cloud_run_v2_service" "api" {
         value = join(",", var.cors_allowed_origins)
       }
 
+      env {
+        name  = "ADMIN_EMAILS"
+        value = var.admin_emails
+      }
+
       # Standard Spring Boot datasource settings.
       env {
         name  = "SPRING_DATASOURCE_URL"

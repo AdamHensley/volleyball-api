@@ -31,6 +31,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Tag(name = "Players")
 @SecurityRequirement(name = SecurityConfig.SIGN_IN)
 @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content)
+@ApiResponse(responseCode = "403", description = "Not a director", content = @Content)
 public class PlayerController {
 
     private final PlayerRepository players;
