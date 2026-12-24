@@ -12,8 +12,8 @@ import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 
 /**
- * Every query but one takes the organizer's ID, so nobody can reach someone else's event. The exception
- * reads the event that has a given join code.
+ * Every query takes the organizer's ID, so nobody can reach someone else's event. The exceptions are for
+ * people with a join code: one reads the event that has it, and the other lists that event's players.
  */
 @Repository
 class CompetitionRepository {
@@ -46,6 +46,20 @@ class CompetitionRepository {
                 .param("earliestOpen", earliestOpen())
                 .query(CompetitionRepository::toCompetition)
                 .optional();
+    }
+
+    /** Sorted by name, so that the order gives away nothing about the teams. */
+    List<ListedPlayer> findPlayers(UUID id) {
+        return jdbc.sql("""
+                        SELECT p.name
+                        FROM team_players tp
+                        JOIN players p ON p.id = tp.player_id
+                        WHERE tp.competition_id = :id
+                        ORDER BY lower(p.name), p.id
+                        """)
+                .param("id", id)
+                .query((row, rowNumber) -> new ListedPlayer(row.getString("name")))
+                .list();
     }
 
     Competition create(String organizerId, CompetitionRequest competition) {

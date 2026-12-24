@@ -31,9 +31,9 @@ one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks th
 issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
 
 - **Reading** (`GET`) is public, so players don't need an account.
-- **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
-- **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event, without an account, until the day after it (in UTC).
-- **Teams are private.** They name players, so only the organizer sees them. An event's code does not show them.
+- **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own. The one exception is the names of an event's players, below.
+- **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event and the names of the players on its teams, without an account, until the day after it (in UTC).
+- **Teams are private.** Only the organizer sees who is on which team. An event's code shows the players' names in alphabetical order, without their team, gender or skill level.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 

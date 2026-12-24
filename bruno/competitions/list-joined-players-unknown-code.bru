@@ -1,0 +1,20 @@
+meta {
+  name: List an event's players (unknown code)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/join/AAAA-AAAA/players
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+docs {
+  Returns the names of the players on the event's teams, without a sign-in. It doesn't say who is on which
+  team. This code never exists, because codes contain no vowels.
+}
