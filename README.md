@@ -32,6 +32,7 @@ issuer, audience and expiry, and that the email is verified. It stores no passwo
 
 - **Reading** (`GET`) is public, so players don't need an account.
 - **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
+- **Events are private for now.** Only their organizer sees and changes them. Opening one with a short code comes next.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
@@ -112,12 +113,13 @@ opens weekly update PRs for Maven dependencies and GitHub Actions.
 src/main/java/com/adamhensley/volleyball/
   VolleyballApiApplication.java   entry point
   auth/                           sign-in and access rules
+  competitions/                   events: tournaments now, leagues later
   players/                        each organizer's player list
   status/                         status endpoint
 src/main/resources/db/migration/  database schema, applied by Flyway at startup
 ```
 
-Code is organized by feature (players, events, teams, brackets) rather than by layer.
+Code is organized by feature (players, competitions, teams, brackets) rather than by layer.
 
 ## Contributing
 
