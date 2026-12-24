@@ -1,0 +1,89 @@
+package com.adamhensley.volleyball.teams;
+
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Reads and writes teams by event. Callers check first that the event and players are the organizer's. */
+@Repository
+class TeamRepository {
+
+    private final JdbcClient jdbc;
+    private final JdbcTemplate batches;
+
+    TeamRepository(JdbcClient jdbc, JdbcTemplate batches) {
+        this.jdbc = jdbc;
+        this.batches = batches;
+    }
+
+    /** Also makes other changes to the event wait until this transaction ends. */
+    boolean lockCompetition(String organizerId, UUID competitionId) {
+        return jdbc.sql("SELECT id FROM competitions WHERE id = :id AND organizer_id = :organizerId FOR UPDATE")
+                .param("id", competitionId)
+                .param("organizerId", organizerId)
+                .query(UUID.class)
+                .optional()
+                .isPresent();
+    }
+
+    /** Whether all of these are on the organizer's list. They can't be removed until this transaction ends. */
+    boolean lockPlayers(String organizerId, List<UUID> playerIds) {
+        if (playerIds.isEmpty()) {
+            return true;
+        }
+        return jdbc.sql("""
+                                SELECT id FROM players
+                                WHERE organizer_id = :organizerId AND id IN (:playerIds)
+                                ORDER BY id
+                                FOR KEY SHARE
+                                """)
+                        .param("organizerId", organizerId)
+                        .param("playerIds", playerIds)
+                        .query(UUID.class)
+                        .list()
+                        .size()
+                == playerIds.size();
+    }
+
+    List<Team> findAll(UUID competitionId) {
+        return jdbc.sql("""
+                        SELECT array_agg(p.id ORDER BY lower(p.name), p.id) FILTER (WHERE p.id IS NOT NULL) AS player_ids
+                        FROM teams t
+                        LEFT JOIN team_players tp ON tp.competition_id = t.competition_id AND tp.team_number = t.number
+                        LEFT JOIN players p ON p.id = tp.player_id
+                        WHERE t.competition_id = :competitionId
+                        GROUP BY t.number
+                        ORDER BY t.number
+                        """)
+                .param("competitionId", competitionId)
+                .query(TeamRepository::toTeam)
+                .list();
+    }
+
+    void replaceAll(UUID competitionId, List<Team> teams) {
+        List<Object[]> teamRows = new ArrayList<>();
+        List<Object[]> playerRows = new ArrayList<>();
+        for (Team team : teams) {
+            int number = teamRows.size() + 1;
+            teamRows.add(new Object[] {competitionId, number});
+            team.playerIds().forEach(playerId -> playerRows.add(new Object[] {competitionId, number, playerId}));
+        }
+        jdbc.sql("DELETE FROM teams WHERE competition_id = :competitionId")
+                .param("competitionId", competitionId)
+                .update();
+        batches.batchUpdate("INSERT INTO teams (competition_id, number) VALUES (?, ?)", teamRows);
+        batches.batchUpdate(
+                "INSERT INTO team_players (competition_id, team_number, player_id) VALUES (?, ?, ?)", playerRows);
+    }
+
+    private static Team toTeam(ResultSet row, int rowNumber) throws SQLException {
+        Array playerIds = row.getArray("player_ids");
+        return new Team(playerIds == null ? List.of() : List.of((UUID[]) playerIds.getArray()));
+    }
+}

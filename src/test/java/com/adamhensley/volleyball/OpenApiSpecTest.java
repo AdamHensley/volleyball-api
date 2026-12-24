@@ -31,7 +31,13 @@ class OpenApiSpecTest {
                 .getResponse()
                 .getContentAsString();
 
-        assertThat(spec).contains("/api/v1/status", "/api/v1/players", "/api/v1/competitions", "/api/v1/join/{code}");
+        assertThat(spec)
+                .contains(
+                        "/api/v1/status",
+                        "/api/v1/players",
+                        "/api/v1/competitions",
+                        "/api/v1/competitions/{competitionId}/teams",
+                        "/api/v1/join/{code}");
 
         Path out = Path.of("target", "openapi.json");
         Files.createDirectories(out.getParent());
