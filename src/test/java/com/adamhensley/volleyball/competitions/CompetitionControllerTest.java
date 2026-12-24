@@ -2,6 +2,8 @@ package com.adamhensley.volleyball.competitions;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -159,6 +164,57 @@ class CompetitionControllerTest {
     }
 
     @Test
+    void opensAnEventWithItsCodeAndNoSignIn() throws Exception {
+        String id = createFor("ana");
+        createFor("ana");
+        String code = joinCode("ana", id);
+
+        for (String typed : new String[] {code, code.toLowerCase(), code.substring(0, 4) + "-" + code.substring(4)}) {
+            join(typed)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(id))
+                    .andExpect(jsonPath("$.name").value("Sunset"))
+                    .andExpect(jsonPath("$.organizerId").doesNotExist());
+        }
+    }
+
+    @Test
+    void givesEachEventItsOwnCodeAndKeepsItWhenTheEventChanges() throws Exception {
+        String id = createFor("ana");
+        String code = joinCode("ana", id);
+
+        as("ana", put(PATH + "/" + id), event("FOURS", "MENS", null))
+                .andExpect(jsonPath("$.joinCode").value(code));
+        create("ana", event("TWOS", "MENS", null))
+                .andExpect(jsonPath("$.joinCode").value(matchesPattern("[B-DF-HJ-KMNP-TV-Z2-9]{8}")))
+                .andExpect(jsonPath("$.joinCode").value(not(code)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, 200", "-2, 404"})
+    void stopsTheCodeWorkingOnceTheEventIsOver(int daysFromToday, int status) throws Exception {
+        String id = createFor("ana");
+        String code = joinCode("ana", id);
+        String startsOn = LocalDate.now(ZoneOffset.UTC).plusDays(daysFromToday).toString();
+
+        as("ana", put(PATH + "/" + id), event("TWOS", "MENS", null).replace("2027-05-01", startsOn))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joinCode").value(status == 200 ? code : null));
+
+        join(code).andExpect(status().is(status));
+    }
+
+    @Test
+    void findsNothingForAnUnknownOrRemovedCode() throws Exception {
+        String id = createFor("ana");
+        String code = joinCode("ana", id);
+        as("ana", delete(PATH + "/" + id));
+
+        join(code).andExpect(status().isNotFound());
+        join("AAAAAAAA").andExpect(status().isNotFound());
+    }
+
+    @Test
     void needsSignIn() throws Exception {
         String event = PATH + "/" + UUID.randomUUID();
 
@@ -181,6 +237,16 @@ class CompetitionControllerTest {
                 .getResponse()
                 .getContentAsString();
         return JsonPath.read(created, "$.id");
+    }
+
+    private String joinCode(String organizer, String id) throws Exception {
+        String events = list(organizer).andReturn().getResponse().getContentAsString();
+        return JsonPath.<List<String>>read(events, "$[?(@.id == '" + id + "')].joinCode")
+                .getFirst();
+    }
+
+    private ResultActions join(String code) throws Exception {
+        return mockMvc.perform(get("/api/v1/join/{code}", code));
     }
 
     private ResultActions create(String organizer, String event) throws Exception {

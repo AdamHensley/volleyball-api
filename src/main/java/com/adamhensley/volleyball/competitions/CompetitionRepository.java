@@ -3,6 +3,7 @@ package com.adamhensley.volleyball.competitions;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,7 +11,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 
-/** Every query takes the organizer's ID, so nobody can reach someone else's event. */
+/**
+ * Every query but one takes the organizer's ID, so nobody can reach someone else's event. The exception
+ * reads the event that has a given join code.
+ */
 @Repository
 class CompetitionRepository {
 
@@ -22,7 +26,8 @@ class CompetitionRepository {
 
     List<Competition> findAll(String organizerId) {
         return jdbc.sql("""
-                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women FROM competitions
+                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women, join_code
+                        FROM competitions
                         WHERE organizer_id = :organizerId
                         ORDER BY starts_on DESC, lower(name), id
                         """)
@@ -31,12 +36,24 @@ class CompetitionRepository {
                 .list();
     }
 
+    Optional<Competition> findByJoinCode(String joinCode) {
+        return jdbc.sql("""
+                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women, join_code
+                        FROM competitions
+                        WHERE join_code = :joinCode AND starts_on >= :earliestOpen
+                        """)
+                .param("joinCode", joinCode)
+                .param("earliestOpen", earliestOpen())
+                .query(CompetitionRepository::toCompetition)
+                .optional();
+    }
+
     Competition create(String organizerId, CompetitionRequest competition) {
         StatementSpec insert = jdbc.sql("""
                         INSERT INTO competitions
                             (organizer_id, type, name, starts_on, format, division, coed_men, coed_women)
                         VALUES (:organizerId, :type, :name, :startsOn, :format, :division, :coedMen, :coedWomen)
-                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women
+                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women, join_code
                         """).param("organizerId", organizerId);
         return withFields(insert, competition)
                 .query(CompetitionRepository::toCompetition)
@@ -49,7 +66,7 @@ class CompetitionRepository {
                         SET type = :type, name = :name, starts_on = :startsOn, format = :format,
                             division = :division, coed_men = :coedMen, coed_women = :coedWomen
                         WHERE id = :id AND organizer_id = :organizerId
-                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women
+                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women, join_code
                         """).param("organizerId", organizerId).param("id", id);
         return withFields(update, competition)
                 .query(CompetitionRepository::toCompetition)
@@ -62,6 +79,14 @@ class CompetitionRepository {
                         .param("id", id)
                         .update()
                 > 0;
+    }
+
+    /**
+     * The earliest date whose join codes still work. Events have no time zone, so this includes yesterday:
+     * the day of the event is then over everywhere before its code stops working.
+     */
+    private static LocalDate earliestOpen() {
+        return LocalDate.now(ZoneOffset.UTC).minusDays(1);
     }
 
     private static StatementSpec withFields(StatementSpec statement, CompetitionRequest competition) {
@@ -79,14 +104,16 @@ class CompetitionRepository {
     private static Competition toCompetition(ResultSet row, int rowNumber) throws SQLException {
         Format format = Format.valueOf(row.getString("format"));
         Division division = Division.valueOf(row.getString("division"));
+        LocalDate startsOn = row.getObject("starts_on", LocalDate.class);
         return new Competition(
                 row.getObject("id", UUID.class),
                 CompetitionType.valueOf(row.getString("type")),
                 row.getString("name"),
-                row.getObject("starts_on", LocalDate.class),
+                startsOn,
                 format,
                 format.teamSize(),
                 division,
-                division == Division.COED ? new CoedMix(row.getInt("coed_men"), row.getInt("coed_women")) : null);
+                division == Division.COED ? new CoedMix(row.getInt("coed_men"), row.getInt("coed_women")) : null,
+                startsOn.isBefore(earliestOpen()) ? null : row.getString("join_code"));
     }
 }
