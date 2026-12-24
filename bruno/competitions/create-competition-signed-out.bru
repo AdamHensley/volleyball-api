@@ -1,0 +1,31 @@
+meta {
+  name: Create event (signed out)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/competitions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "TOURNAMENT",
+    "name": "Saturday Sunset 4s",
+    "startsOn": "2027-05-01",
+    "format": "FOURS",
+    "division": "COED",
+    "coedMix": { "men": 2, "women": 2 }
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Creates an event. Format is TWOS or FOURS, and sets the team size. Division is MENS, WOMENS or COED.
+  Only coed events have a coedMix, which defaults to half and half.
+}

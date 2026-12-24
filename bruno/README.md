@@ -27,7 +27,7 @@ exists, never are: copy `.env.example` to `.env` (gitignored) and requests read 
 
 ## Conventions
 
-- One folder per area (`status/`, `health/`, `players/`, and later `events/`, `teams/`).
+- One folder per area (`status/`, `health/`, `players/`, `competitions/`, and later `teams/`).
 - Add or update requests in the **same PR** as the endpoint change.
 - Every request asserts at least the status code and the key fields of the response.
 - For a new area, you can import the OpenAPI spec (`/v3/api-docs` or `target/openapi.json`) into Bruno to start, then move the requests into this folder.
