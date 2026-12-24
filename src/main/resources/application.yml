@@ -76,6 +76,14 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  # The web client, for links in emails.
+  web-url: ${WEB_URL:http://localhost:5173}
+  email:
+    api-url: https://api.resend.com
+    # Terraform sets it for staging and production. If it's empty, no email is sent.
+    api-key: ${RESEND_API_KEY:}
+    # Resend's shared address, which can only email the owner of the Resend account.
+    from: ${EMAIL_FROM:Sandbagger Sport <onboarding@resend.dev>}
   cors:
     # Comma-separated origins allowed to call /api from a browser. Terraform sets this to the
     # environment's own web client. Empty locally, where the Vite dev server proxies /api.
@@ -84,6 +92,9 @@ app:
     # Firebase project that sign-in tokens must come from. Not a secret, and the same value as
     # VITE_FIREBASE_PROJECT_ID in volleyball-web. If it's empty, every token is refused.
     firebase-project-id: ${FIREBASE_PROJECT_ID:volleyball-app-518220}
+    # Comma-separated email addresses of the people who approve directors. Kept out of the repository:
+    # Terraform sets it. If it's empty, nobody can approve anyone.
+    admin-emails: ${ADMIN_EMAILS:}
     # Firebase's public keys, fetched when the first token arrives.
     jwk-set-uri: https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com
   telemetry:

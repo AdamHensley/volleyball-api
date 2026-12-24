@@ -60,6 +60,13 @@ module "api" {
   # Only this environment's own client may call the API from a browser.
   cors_allowed_origins = module.web.origins
 
+  # Private, so it has no default here.
+  admin_emails = var.admin_emails
+
+  web_url                = module.web.url
+  resend_api_key         = var.resend_api_key
+  resend_api_key_version = var.resend_api_key_version
+
   neon_org_id = var.neon_org_id
   db_max_cu   = 0.5
 

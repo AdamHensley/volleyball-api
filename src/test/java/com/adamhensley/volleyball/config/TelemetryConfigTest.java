@@ -22,9 +22,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "management.opentelemetry.tracing.sampler=parent-based-always-on")
+@SpringBootTest(
+        properties = {
+            "management.opentelemetry.tracing.sampler=parent-based-always-on",
+            "app.auth.admin-emails=" + TelemetryConfigTest.EMAIL
+        })
 @AutoConfigureMockMvc
 class TelemetryConfigTest {
+
+    static final String EMAIL = "stays-private@example.com";
 
     private static final String TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
     private static final String BROWSER_SPAN_ID = "b7ad6b7169203331";
@@ -52,7 +58,9 @@ class TelemetryConfigTest {
     @Test
     void tracesQueriesWithoutTheirValues() throws Exception {
         String organizer = "organizer-who-stays-private";
-        mockMvc.perform(get("/api/v1/players").with(jwt().jwt(token -> token.subject(organizer))))
+        // An admin, whose access is known without a query of its own.
+        mockMvc.perform(get("/api/v1/players")
+                        .with(jwt().jwt(token -> token.subject(organizer).claim("email", EMAIL))))
                 .andExpect(status().isOk());
 
         SpanData request = SPANS.stream()
@@ -66,7 +74,9 @@ class TelemetryConfigTest {
                     assertThat(query.getParentSpanId()).isEqualTo(request.getSpanId());
                     assertThat(query.getAttributes().toString()).contains("FROM players");
                 });
-        assertThat(SPANS).noneMatch(span -> span.toString().contains(organizer));
+        assertThat(SPANS)
+                .noneMatch(span ->
+                        span.toString().contains(organizer) || span.toString().contains(EMAIL));
     }
 
     @Test

@@ -24,7 +24,8 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Anyone can read, except for an organizer's own data, such as their player list, events and teams. A join code
- * opens one event without a sign-in. Changing anything takes a sign-in, sent as a bearer token.
+ * opens one event without a sign-in. Changing anything takes a sign-in, sent as a bearer token. Keeping players
+ * and running events also takes an admin's approval.
  *
  * <p>Firebase Authentication handles the sign-in itself (Google, Apple or an emailed link) and issues the
  * same kind of token for all of them, so nothing here depends on which one was used.
@@ -44,13 +45,21 @@ public class SecurityConfig {
     /** Name of the security scheme in the OpenAPI spec. */
     public static final String SIGN_IN = "firebase";
 
+    static final String ADMIN_PATH = "/api/v1/admin";
+
+    /** What only directors can use. Add new endpoints for running events here. */
+    private static final String[] DIRECTOR_PATHS = {"/api/v1/players/**", "/api/v1/competitions/**"};
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AccessRules access) throws Exception {
         return http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests.requestMatchers(
-                                "/api/v1/me", "/api/v1/players/**", "/api/v1/competitions/**")
+                .authorizeHttpRequests(requests -> requests.requestMatchers(DIRECTOR_PATHS)
+                        .access(access.directorsOnly())
+                        .requestMatchers(ADMIN_PATH + "/**")
+                        .access(access.adminsOnly())
+                        .requestMatchers("/api/v1/me/**")
                         .authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/**")
                         .permitAll()
