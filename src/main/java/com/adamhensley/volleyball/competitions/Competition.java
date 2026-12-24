@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** An event that an organizer runs. */
+/** An event that an organizer runs. Anyone with the join code can read all of this. */
 public record Competition(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 
@@ -22,4 +22,9 @@ public record Competition(
 
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Division division,
 
-        @Schema(description = "Only for coed") CoedMix coedMix) {}
+        @Schema(description = "Only for coed") CoedMix coedMix,
+
+        @Schema(
+                description = "Opens the event without an account. Left out once the event is over.",
+                example = "K7MP2XQ9")
+        String joinCode) {}

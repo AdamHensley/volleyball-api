@@ -1,0 +1,20 @@
+meta {
+  name: Open an event (unknown code)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/join/AAAA-AAAA
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+docs {
+  Returns the event that has this code, without a sign-in. Codes contain no vowels, so this one never
+  exists. A code also answers 404 once its event is over.
+}

@@ -32,7 +32,7 @@ issuer, audience and expiry, and that the email is verified. It stores no passwo
 
 - **Reading** (`GET`) is public, so players don't need an account.
 - **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own.
-- **Events are private for now.** Only their organizer sees and changes them. Opening one with a short code comes next.
+- **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event, without an account, until the day after it (in UTC).
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in organizer.
 - **`Organizer.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
