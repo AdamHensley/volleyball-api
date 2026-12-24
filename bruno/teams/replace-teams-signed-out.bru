@@ -1,0 +1,26 @@
+meta {
+  name: Replace teams (signed out)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/teams
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "teams": [{ "playerIds": [] }]
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Replaces all the teams in an event. Each team lists the IDs of players on the organizer's list, and
+  nobody can be on two teams. Teams that break the event's size or coed mix are accepted.
+}

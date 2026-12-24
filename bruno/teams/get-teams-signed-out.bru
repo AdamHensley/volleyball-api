@@ -1,0 +1,19 @@
+meta {
+  name: Get teams (signed out)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/teams
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Returns the teams in one of the signed-in organizer's events. Teams aren't public.
+}
