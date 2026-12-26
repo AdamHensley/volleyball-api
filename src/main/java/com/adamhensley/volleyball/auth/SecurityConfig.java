@@ -24,7 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Anyone can read, except for an organizer's own data, such as their player list, events and teams. A join code
- * opens one event without a sign-in. Changing anything takes a sign-in, sent as a bearer token.
+ * opens one event and its players' names without a sign-in. Changing anything takes a sign-in, sent as a bearer token.
  *
  * <p>Firebase Authentication handles the sign-in itself (Google, Apple or an emailed link) and issues the
  * same kind of token for all of them, so nothing here depends on which one was used.

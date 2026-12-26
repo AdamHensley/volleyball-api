@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -34,6 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Transactional
 class TeamControllerTest {
+
+    private static final String EVENT = """
+            {"type": "TOURNAMENT", "name": "Sunset", "startsOn": "2027-05-01", "format": "TWOS", "division": "COED"}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -163,6 +167,40 @@ class TeamControllerTest {
     }
 
     @Test
+    void showsOnlyThePlayersNamesToAnyoneWithTheCode() throws Exception {
+        String code = joinCode("ana");
+        joinPlayers(code).andExpect(status().isOk()).andExpect(content().json("[]", JsonCompareMode.STRICT));
+
+        putTeams("ana", event, lineup(List.of(casey), List.of(), List.of(blair)));
+        String another = addEvent("ana");
+        putTeams("ana", another, lineup(List.of(alex)));
+
+        // Not Alex, who is on the list but only plays in the other event.
+        joinPlayers(code).andExpect(status().isOk()).andExpect(content().json("""
+                        [{"name": "blair"}, {"name": "Casey"}]""", JsonCompareMode.STRICT));
+
+        putTeams("ana", event, lineup(List.of(casey)));
+        joinPlayers(code).andExpect(content().json("""
+                [{"name": "Casey"}]""", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void hidesThePlayersOnceTheCodeStopsWorking() throws Exception {
+        String code = joinCode("ana");
+        putTeams("ana", event, lineup(List.of(alex)));
+
+        as(
+                        "ana",
+                        put("/api/v1/competitions/" + event)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(EVENT.replace("2027-05-01", "2026-05-01")))
+                .andExpect(status().isOk());
+
+        joinPlayers(code).andExpect(status().isNotFound());
+        joinPlayers("AAAAAAAA").andExpect(status().isNotFound());
+    }
+
+    @Test
     void needsSignIn() throws Exception {
         mockMvc.perform(get(path(event))).andExpect(status().isUnauthorized());
         mockMvc.perform(put(path(event))).andExpect(status().isUnauthorized());
@@ -181,8 +219,7 @@ class TeamControllerTest {
     }
 
     private String addEvent(String organizer) throws Exception {
-        return add(organizer, "/api/v1/competitions", """
-                {"type": "TOURNAMENT", "name": "Sunset", "startsOn": "2027-05-01", "format": "TWOS", "division": "COED"}""");
+        return add(organizer, "/api/v1/competitions", EVENT);
     }
 
     private String addPlayer(String organizer, String name) throws Exception {
@@ -199,6 +236,19 @@ class TeamControllerTest {
                 .getResponse()
                 .getContentAsString();
         return JsonPath.read(added, "$.id");
+    }
+
+    /** The code of the organizer's only event. */
+    private String joinCode(String organizer) throws Exception {
+        String events = as(organizer, get("/api/v1/competitions"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return JsonPath.read(events, "$[0].joinCode");
+    }
+
+    private ResultActions joinPlayers(String code) throws Exception {
+        return mockMvc.perform(get("/api/v1/join/{code}/players", code));
     }
 
     private ResultActions getTeams(String organizer, String event) throws Exception {
