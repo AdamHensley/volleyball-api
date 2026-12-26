@@ -62,7 +62,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed ${GITHUB_SHA::7} to staging: $url" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -124,7 +124,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed ${{ steps.image.outputs.version }} to production: $url" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
