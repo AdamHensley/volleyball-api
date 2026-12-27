@@ -34,6 +34,8 @@ class OpenApiSpecTest {
         assertThat(spec)
                 .contains(
                         "/api/v1/status",
+                        "/api/v1/me/director-request",
+                        "/api/v1/admin/directors",
                         "/api/v1/players",
                         "/api/v1/competitions",
                         "/api/v1/competitions/{competitionId}/teams",

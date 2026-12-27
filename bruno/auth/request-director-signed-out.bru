@@ -1,0 +1,19 @@
+meta {
+  name: Request director (signed out)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/me/director-request
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Asks to be a director. Needs a sign-in, so that an admin can see who is asking.
+}

@@ -67,7 +67,7 @@ class SignInTest {
     }
 
     @Test
-    void returnsTheSignedInOrganizer() throws Exception {
+    void returnsTheSignedInPerson() throws Exception {
         getMe(sign(validClaims(), FIREBASE_KEY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("1234567890"))
@@ -115,17 +115,23 @@ class SignInTest {
     }
 
     @Test
-    void letsASignedInOrganizerThroughToTheEndpoint() throws Exception {
+    void letsASignedInPersonThroughToTheEndpoint() throws Exception {
         mockMvc.perform(post("/api/v1/anything")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(validClaims(), FIREBASE_KEY)))
                 .andExpect(status().isNotFound());
     }
 
-    /** Without the CORS header, the browser hides the 401 and the client sees a network error. */
+    /** Without the CORS header, the browser hides the 401 or 403 and the client sees a network error. */
     @Test
     void letsTheWebClientReadARefusal() throws Exception {
         mockMvc.perform(get("/api/v1/me").header(HttpHeaders.ORIGIN, WEB_CLIENT))
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, WEB_CLIENT));
+
+        mockMvc.perform(get("/api/v1/players")
+                        .header(HttpHeaders.ORIGIN, WEB_CLIENT)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + sign(validClaims(), FIREBASE_KEY)))
+                .andExpect(status().isForbidden())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, WEB_CLIENT));
     }
 

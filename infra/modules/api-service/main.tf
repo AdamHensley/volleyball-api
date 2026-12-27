@@ -49,6 +49,28 @@ resource "google_cloud_run_v2_service" "api" {
         value = join(",", var.cors_allowed_origins)
       }
 
+      env {
+        name  = "ADMIN_EMAILS"
+        value = var.admin_emails
+      }
+
+      # For links in emails.
+      env {
+        name  = "WEB_URL"
+        value = var.web_url
+      }
+
+      env {
+        name = "RESEND_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret = google_secret_manager_secret.resend_api_key.secret_id
+            # A fixed version, so replacing the key also restarts the service with it.
+            version = google_secret_manager_secret_version.resend_api_key.version
+          }
+        }
+      }
+
       # Standard Spring Boot datasource settings.
       env {
         name  = "SPRING_DATASOURCE_URL"
@@ -132,6 +154,8 @@ resource "google_cloud_run_v2_service" "api" {
     google_secret_manager_secret_iam_member.runtime_db_password,
     google_secret_manager_secret_version.otlp_headers,
     google_secret_manager_secret_iam_member.runtime_otlp_headers,
+    google_secret_manager_secret_version.resend_api_key,
+    google_secret_manager_secret_iam_member.runtime_resend_api_key,
   ]
 
   lifecycle {

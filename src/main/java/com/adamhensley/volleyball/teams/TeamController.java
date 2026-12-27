@@ -30,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Tag(name = "Teams")
 @SecurityRequirement(name = SecurityConfig.SIGN_IN)
 @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content)
+@ApiResponse(responseCode = "403", description = "Not a director", content = @Content)
 @ApiResponse(responseCode = "404", description = "Not one of your events", content = @Content)
 public class TeamController {
 
