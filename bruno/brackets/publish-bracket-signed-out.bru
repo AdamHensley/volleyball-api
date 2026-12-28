@@ -1,0 +1,19 @@
+meta {
+  name: Publish bracket (signed out)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/bracket/publication
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Shows the bracket and teams to anyone with the event's code.
+}

@@ -35,7 +35,7 @@ issuer, audience and expiry, and that the email is verified. It stores no passwo
 - **Running events takes approval.** Player lists, events and teams are only for directors, which is what the code calls organizers. See [Directors](#directors).
 - **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own. The one exception is the names of an event's players, below.
 - **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event and the names of the players on its teams, without an account, until the day after it (in UTC).
-- **Teams are private.** Only the organizer sees who is on which team. An event's code shows the players' names in alphabetical order, without their team, gender or skill level.
+- **Teams are private until the bracket is published.** Before that, only the organizer sees who is on which team, and an event's code shows the players' names in alphabetical order. Once it is published, the code also shows the bracket and who is on each team. Genders and skill levels are never shown.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in person and whether they are a director or an admin.
 - **`Account.id`** is the permanent account ID. Use it to record who owns something. Emails can change.
 
@@ -91,6 +91,16 @@ client shows the teams and saves them with `PUT`, like any other change to them.
 Each skill level counts as one step above the last, from 0 for C to 5 for AAA. Players of equal skill are shuffled,
 so asking again can give different teams. If the players can't fill every team, the answer is a 422 that says
 who to add or leave out.
+
+## Brackets
+
+`PUT /api/v1/competitions/{id}/bracket` makes a single or double elimination bracket. It stays private until
+`PUT .../bracket/publication`, and `DELETE` on the same address hides it again.
+
+- **Seeding:** `teamNumbers` ranks the teams, best first, and can leave some out. Without it, every team that has players is ranked by total skill. The best teams get the byes and can only meet late.
+- **The first round is saved,** in `bracket_slots`, with an empty slot for a bye. `MatchPlan` works out every later match from it, so a first round that is arranged some other way needs nothing else.
+- **Each match says who plays:** a team, or the winner or loser of an earlier match. Byes aren't matches. In double elimination, the last match is only played if the unbeaten team loses the first final.
+- **Moving players between teams keeps the bracket.** Adding or removing a team renumbers the others, so it removes an unpublished bracket and is refused while the bracket is published.
 
 ## Database
 

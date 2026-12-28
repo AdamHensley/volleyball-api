@@ -1,5 +1,7 @@
 package com.adamhensley.volleyball.competitions;
 
+import com.adamhensley.volleyball.brackets.BracketRepository;
+import com.adamhensley.volleyball.brackets.PublishedBracket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -8,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,8 +25,11 @@ public class JoinController {
 
     private final CompetitionRepository competitions;
 
-    JoinController(CompetitionRepository competitions) {
+    private final BracketRepository brackets;
+
+    JoinController(CompetitionRepository competitions, BracketRepository brackets) {
         this.competitions = competitions;
+        this.brackets = brackets;
     }
 
     @GetMapping("/{code}")
@@ -47,6 +53,21 @@ public class JoinController {
     @ApiResponse(responseCode = "404", description = "No such code, or the event is over", content = @Content)
     public List<ListedPlayer> listPlayers(@PathVariable String code) {
         return competitions.findPlayers(find(code).id());
+    }
+
+    @GetMapping("/{code}/bracket")
+    @Operation(
+            operationId = "getJoinedCompetitionBracket",
+            summary = "The bracket and teams of the event with this code",
+            description = "Needs no sign-in. Says who is on each team, which the organizer agrees to by publishing"
+                    + " the bracket.")
+    @ApiResponse(responseCode = "200", description = "The bracket and teams", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "204", description = "The organizer hasn't published a bracket", content = @Content)
+    @ApiResponse(responseCode = "404", description = "No such code, or the event is over", content = @Content)
+    public ResponseEntity<PublishedBracket> getBracket(@PathVariable String code) {
+        return brackets.findPublished(find(code).id())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     private Competition find(String code) {

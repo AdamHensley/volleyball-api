@@ -1,0 +1,19 @@
+meta {
+  name: Get joined bracket (unknown code)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/join/AAAAAAAA/bracket
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+docs {
+  Returns the published bracket and teams of the event with this code. Needs no sign-in.
+}

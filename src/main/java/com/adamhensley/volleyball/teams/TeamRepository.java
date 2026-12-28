@@ -102,6 +102,26 @@ class TeamRepository {
                 .list();
     }
 
+    int count(UUID competitionId) {
+        return jdbc.sql("SELECT count(*) FROM teams WHERE competition_id = :competitionId")
+                .param("competitionId", competitionId)
+                .query(Integer.class)
+                .single();
+    }
+
+    boolean hasPublishedBracket(UUID competitionId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM brackets WHERE competition_id = :competitionId AND published)")
+                .param("competitionId", competitionId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    void removeBracket(UUID competitionId) {
+        jdbc.sql("DELETE FROM brackets WHERE competition_id = :competitionId")
+                .param("competitionId", competitionId)
+                .update();
+    }
+
     void replaceAll(UUID competitionId, List<Team> teams) {
         List<Object[]> teamRows = new ArrayList<>();
         List<Object[]> playerRows = new ArrayList<>();
@@ -110,10 +130,16 @@ class TeamRepository {
             teamRows.add(new Object[] {competitionId, number});
             team.playerIds().forEach(playerId -> playerRows.add(new Object[] {competitionId, number, playerId}));
         }
-        jdbc.sql("DELETE FROM teams WHERE competition_id = :competitionId")
+        jdbc.sql("DELETE FROM team_players WHERE competition_id = :competitionId")
                 .param("competitionId", competitionId)
                 .update();
-        batches.batchUpdate("INSERT INTO teams (competition_id, number) VALUES (?, ?)", teamRows);
+        // Teams that keep their number stay, because the bracket refers to them.
+        jdbc.sql("DELETE FROM teams WHERE competition_id = :competitionId AND number > :last")
+                .param("competitionId", competitionId)
+                .param("last", teams.size())
+                .update();
+        batches.batchUpdate(
+                "INSERT INTO teams (competition_id, number) VALUES (?, ?) ON CONFLICT DO NOTHING", teamRows);
         batches.batchUpdate(
                 "INSERT INTO team_players (competition_id, team_number, player_id) VALUES (?, ?, ?)", playerRows);
     }
