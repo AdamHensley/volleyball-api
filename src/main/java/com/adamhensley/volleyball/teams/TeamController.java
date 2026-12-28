@@ -61,11 +61,16 @@ public class TeamController {
             operationId = "replaceTeams",
             summary = "Replace an event's teams",
             description = "Accepts teams that break the event's team size or coed mix, so that unfinished ones can be"
-                    + " saved. Teams are numbered in the order given.")
+                    + " saved. Teams are numbered in the order given. A different number of teams removes the event's"
+                    + " bracket, because teams can then get other numbers.")
     @ApiResponse(responseCode = "200", description = "Replaced", useReturnTypeSchema = true)
     @ApiResponse(
             responseCode = "400",
             description = "Invalid details, a player who is on two teams, or one who isn't on your list",
+            content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "The number of teams can't change while the bracket is published",
             content = @Content)
     public Lineup replaceTeams(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token,
@@ -76,6 +81,12 @@ public class TeamController {
         boolean repeated = new HashSet<>(playerIds).size() < playerIds.size();
         if (repeated || !teams.lockPlayers(token.getSubject(), playerIds)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (teams.count(competitionId) != lineup.teams().size()) {
+            if (teams.hasPublishedBracket(competitionId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+            teams.removeBracket(competitionId);
         }
         teams.replaceAll(competitionId, lineup.teams());
         return new Lineup(teams.findAll(competitionId));

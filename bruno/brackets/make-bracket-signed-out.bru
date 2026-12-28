@@ -1,0 +1,25 @@
+meta {
+  name: Make bracket (signed out)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/bracket
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "elimination": "SINGLE"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Makes a bracket, seeded by total skill unless teamNumbers lists the teams, best first.
+}

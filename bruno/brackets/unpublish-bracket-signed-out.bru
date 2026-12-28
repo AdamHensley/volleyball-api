@@ -1,0 +1,19 @@
+meta {
+  name: Unpublish bracket (signed out)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/bracket/publication
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Hides the bracket and teams again.
+}
