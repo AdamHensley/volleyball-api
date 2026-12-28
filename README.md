@@ -35,6 +35,7 @@ issuer, audience and expiry, and that the email is verified. It stores no passwo
 - **Running events takes approval.** Player lists, events and teams are only for directors, which is what the code calls organizers. See [Directors](#directors).
 - **Player lists are private.** They hold names, genders and skill levels, so each organizer sees and changes only their own. The one exception is the names of an event's players, below.
 - **Events open with a code.** Only the organizer can list and change their events. Anyone with an event's code can see that one event and the names of the players on its teams, without an account, until the day after it (in UTC).
+- **Start times** are optional. `startTime` is the clock time where the event is and `timeZone` says where that is, so one needs the other. The API works out `startsAt`, the moment to count down to.
 - **Teams are private until the bracket is published.** Before that, only the organizer sees who is on which team, and an event's code shows the players' names in alphabetical order. Once it is published, the code also shows the bracket and who is on each team. Genders and skill levels are never shown.
 - **Changing anything** needs a valid token, as does `GET /api/v1/me`, which returns the signed-in person and whether they are a director or an admin.
 - **`Account.id`** is the permanent account ID. Use it to record who owns something. Emails can change.

@@ -15,6 +15,8 @@ body:json {
     "type": "TOURNAMENT",
     "name": "Saturday Sunset 4s",
     "startsOn": "2027-05-01",
+    "startTime": "09:00",
+    "timeZone": "America/Phoenix",
     "format": "FOURS",
     "division": "COED",
     "coedMix": { "men": 2, "women": 2 }
@@ -27,5 +29,6 @@ assert {
 
 docs {
   Creates an event. Format is TWOS or FOURS, and sets the team size. Division is MENS, WOMENS or COED.
+  The start time is optional. It is the time where the event is, so it needs a timeZone.
   Only coed events have a coedMix, which defaults to half and half.
 }
