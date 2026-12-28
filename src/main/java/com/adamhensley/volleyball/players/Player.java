@@ -13,4 +13,12 @@ public record Player(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Gender gender,
 
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = SkillLevel.DESCRIPTION)
-        SkillLevel skillLevel) {}
+        SkillLevel skillLevel,
+
+        @Schema(
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Whether you added them from their own profile. Their name and gender then follow it.")
+        boolean hasProfile,
+
+        @Schema(description = "The photo in their profile, if there is one")
+        UUID photoId) {}

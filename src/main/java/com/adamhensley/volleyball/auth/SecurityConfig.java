@@ -48,7 +48,9 @@ public class SecurityConfig {
     static final String ADMIN_PATH = "/api/v1/admin";
 
     /** What only directors can use. Add new endpoints for running events here. */
-    private static final String[] DIRECTOR_PATHS = {"/api/v1/players/**", "/api/v1/competitions/**"};
+    private static final String[] DIRECTOR_PATHS = {
+        "/api/v1/players/**", "/api/v1/profiles/**", "/api/v1/competitions/**"
+    };
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AccessRules access) throws Exception {

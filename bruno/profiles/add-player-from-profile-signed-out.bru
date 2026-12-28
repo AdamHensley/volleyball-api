@@ -1,0 +1,23 @@
+meta {
+  name: Add player from profile (signed out)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/players/from-profile
+  body: json
+  auth: none
+}
+
+body:json {
+  {"profileId": "00000000-0000-0000-0000-000000000000"}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Adds a player who was found by searching to the signed-in director's list.
+}

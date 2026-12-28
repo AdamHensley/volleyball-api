@@ -13,7 +13,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Every query takes the organizer's ID, so nobody can reach someone else's event. The exceptions are for
- * people with a join code: one reads the event that has it, and the other lists that event's players.
+ * people with a join code, who can read the event that has it and that event's players, and for players, who
+ * can read the events they are in.
  */
 @Repository
 class CompetitionRepository {
@@ -32,6 +33,24 @@ class CompetitionRepository {
                         ORDER BY starts_on DESC, lower(name), id
                         """)
                 .param("organizerId", organizerId)
+                .query(CompetitionRepository::toCompetition)
+                .list();
+    }
+
+    /** The events, whoever runs them, where this person's profile is on a team. */
+    List<Competition> findAllWithPlayer(String accountId) {
+        return jdbc.sql("""
+                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women, join_code
+                        FROM competitions
+                        WHERE id IN (
+                            SELECT tp.competition_id
+                            FROM team_players tp
+                            JOIN players p ON p.id = tp.player_id
+                            JOIN player_profiles profile ON profile.id = p.profile_id
+                            WHERE profile.account_id = :accountId)
+                        ORDER BY starts_on DESC, lower(name), id
+                        """)
+                .param("accountId", accountId)
                 .query(CompetitionRepository::toCompetition)
                 .list();
     }

@@ -1,0 +1,19 @@
+meta {
+  name: Get my photo (signed out)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me/profile/photo
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Returns the signed-in person's own photo as a JPEG. PUT replaces it and DELETE removes it.
+}

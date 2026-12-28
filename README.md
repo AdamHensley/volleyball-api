@@ -25,7 +25,8 @@ The server listens on `$PORT` when set (Cloud Run sets it), otherwise 8080.
 
 ## Sign-in
 
-People sign in with Google, Apple or a link sent to their email. Only approved directors can run events.
+People sign in with Google, Apple or a link sent to their email. Anyone who signs in can have a player profile.
+Only approved directors can run events.
 [Firebase Authentication](https://firebase.google.com/docs/auth) runs all three and gives the client
 one kind of ID token, sent as `Authorization: Bearer <token>`. The API checks the token's signature,
 issuer, audience and expiry, and that the email is verified. It stores no passwords or sessions.
@@ -64,6 +65,18 @@ To be an admin locally, start the API with your own address:
 ```bash
 ADMIN_EMAILS=<your email> ./mvnw spring-boot:run
 ```
+
+## Player profiles
+
+Anyone who signs in can describe themselves as a player with `PUT /api/v1/me/profile`, whether or not they are a
+director. A profile holds a first name, last name, optional nickname, city, state, gender and skill level.
+
+- **Directors find players** by name with `POST /api/v1/profiles/search`, and add one to their own list with `POST /api/v1/players/from-profile`. After that the player goes on teams like anyone else on the list. A player can stay out of search with `searchable`.
+- **Search is limited.** It needs 2 characters, finds 20 players at most, and never shows an email address. It is a `POST` so that names stay out of the addresses in logs and traces.
+- **Players that a director typed in stay private.** They are rows in `players`, which search never reads.
+- **`players.profile_id`** links a list entry to its profile. The name and gender follow the profile, and the skill level is the director's. Deleting the profile clears the link and leaves the entry.
+- **Photos** are JPEGs of up to 200 kB in the `player_photos` table. The client crops and shrinks them first, which also removes the location that phones save in them. Only the player, and directors who can find them or have them on their list, can load one.
+- **`GET /api/v1/me/competitions`** lists the events where a director put the player on a team, upcoming and past.
 
 ## Database
 
@@ -136,6 +149,7 @@ src/main/java/com/adamhensley/volleyball/
   competitions/                   events: tournaments now, leagues later
   email/                          sending email
   players/                        each organizer's player list
+  profiles/                       players' own profiles and photos
   status/                         status endpoint
   teams/                          the teams in an event
 src/main/resources/db/migration/  database schema, applied by Flyway at startup

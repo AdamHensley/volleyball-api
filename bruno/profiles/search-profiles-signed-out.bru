@@ -1,0 +1,23 @@
+meta {
+  name: Search profiles (signed out)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/profiles/search
+  body: json
+  auth: none
+}
+
+body:json {
+  {"name": "sam riv"}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Finds up to 20 players by the start of their names. Only for directors.
+}

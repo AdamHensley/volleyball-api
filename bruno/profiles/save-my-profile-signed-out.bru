@@ -1,0 +1,23 @@
+meta {
+  name: Save my profile (signed out)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/me/profile
+  body: json
+  auth: none
+}
+
+body:json {
+  {"firstName": "Samantha", "lastName": "Rivera", "nickname": "Sam", "city": "Phoenix", "state": "AZ", "gender": "WOMAN", "skillLevel": "BB", "searchable": true}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Creates or changes the signed-in person's own player profile. The nickname is optional.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: List my events (signed out)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/me/competitions
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Returns every upcoming and past event where a director put the signed-in person on a team.
+}
