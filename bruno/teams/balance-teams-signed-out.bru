@@ -1,0 +1,26 @@
+meta {
+  name: Balance teams (signed out)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/competitions/00000000-0000-0000-0000-000000000000/teams/balanced
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "playerIds": ["00000000-0000-0000-0000-000000000000"]
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Splits players into full teams with even skill, and returns them without saving. If the players can't
+  fill every team, the answer is 422 and its detail says who to add or leave out.
+}

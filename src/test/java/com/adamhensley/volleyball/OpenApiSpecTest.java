@@ -39,6 +39,7 @@ class OpenApiSpecTest {
                         "/api/v1/players",
                         "/api/v1/competitions",
                         "/api/v1/competitions/{competitionId}/teams",
+                        "/api/v1/competitions/{competitionId}/teams/balanced",
                         "/api/v1/join/{code}");
 
         Path out = Path.of("target", "openapi.json");

@@ -1,10 +1,16 @@
 package com.adamhensley.volleyball.teams;
 
+import com.adamhensley.volleyball.competitions.Division;
+import com.adamhensley.volleyball.competitions.Format;
+import com.adamhensley.volleyball.players.Gender;
+import com.adamhensley.volleyball.players.SkillLevel;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -49,6 +55,36 @@ class TeamRepository {
                         .list()
                         .size()
                 == playerIds.size();
+    }
+
+    Optional<TeamMix> findMix(String organizerId, UUID competitionId) {
+        return jdbc.sql("""
+                        SELECT format, division, coed_men, coed_women FROM competitions
+                        WHERE id = :id AND organizer_id = :organizerId
+                        """)
+                .param("id", competitionId)
+                .param("organizerId", organizerId)
+                .query((row, rowNumber) -> TeamMix.of(
+                        Division.valueOf(row.getString("division")),
+                        Format.valueOf(row.getString("format")).teamSize(),
+                        row.getInt("coed_men"),
+                        row.getInt("coed_women")))
+                .optional();
+    }
+
+    /** The ones that are on the organizer's list. */
+    List<RatedPlayer> findPlayers(String organizerId, Set<UUID> playerIds) {
+        return jdbc.sql("""
+                        SELECT id, gender, skill_level FROM players
+                        WHERE organizer_id = :organizerId AND id IN (:playerIds)
+                        """)
+                .param("organizerId", organizerId)
+                .param("playerIds", playerIds)
+                .query((row, rowNumber) -> new RatedPlayer(
+                        row.getObject("id", UUID.class),
+                        Gender.valueOf(row.getString("gender")),
+                        SkillLevel.valueOf(row.getString("skill_level"))))
+                .list();
     }
 
     List<Team> findAll(UUID competitionId) {

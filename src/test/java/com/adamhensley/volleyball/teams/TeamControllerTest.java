@@ -1,5 +1,6 @@
 package com.adamhensley.volleyball.teams;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -14,6 +15,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
@@ -139,6 +141,52 @@ class TeamControllerTest {
     }
 
     @Test
+    void suggestsBalancedTeamsWithoutSavingThem() throws Exception {
+        String drew = addPlayer("ana", "Drew", "MAN", "AAA");
+        String eli = addPlayer("ana", "Eli", "MAN", "C");
+        String fay = addPlayer("ana", "Fay", "WOMAN", "AA");
+        String saved = lineup(List.of(casey));
+        putTeams("ana", event, saved);
+
+        // The best man plays with the weaker woman.
+        String suggested = balance("ana", event, roster(drew, eli, fay, alex))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        List<List<String>> teams = JsonPath.read(suggested, "$.teams[*].playerIds");
+        assertThat(teams.stream().map(Set::copyOf)).containsExactlyInAnyOrder(Set.of(drew, alex), Set.of(eli, fay));
+        getTeams("ana", event).andExpect(content().json(saved));
+    }
+
+    @Test
+    void explainsWhyTheChosenPlayersCannotFillTheTeams() throws Exception {
+        balance("ana", event, roster(alex, blair))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(
+                        jsonPath("$.detail").value("2 women can’t make full teams of 1 man and 1 woman. Add 2 men."));
+    }
+
+    @Test
+    void refusesToBalancePlayersWhoAreNotOnTheList() throws Exception {
+        balance("ana", event, roster(alex, addPlayer("ben", "Drew"))).andExpect(status().isBadRequest());
+        balance("ana", event, roster(UUID.randomUUID().toString())).andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"playerIds\": []}", "{\"playerIds\": [null]}", "{\"playerIds\": [\"alex\"]}"})
+    void refusesToBalanceAnInvalidRoster(String body) throws Exception {
+        balance("ana", event, body).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void balancesTeamsOnlyInTheOrganizersOwnEvent() throws Exception {
+        balance("ben", event, roster(addPlayer("ben", "Drew"))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void takesARemovedPlayerOffTheirTeam() throws Exception {
         putTeams("ana", event, lineup(List.of(alex, blair)));
 
@@ -206,6 +254,7 @@ class TeamControllerTest {
     void needsSignIn() throws Exception {
         mockMvc.perform(get(path(event))).andExpect(status().isUnauthorized());
         mockMvc.perform(put(path(event))).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path(event) + "/balanced")).andExpect(status().isUnauthorized());
     }
 
     private static String path(String event) {
@@ -220,13 +269,23 @@ class TeamControllerTest {
                 .collect(Collectors.joining(",", "{\"teams\": [", "]}"));
     }
 
+    private static String roster(String... playerIds) {
+        return Arrays.stream(playerIds)
+                .map(id -> '"' + id + '"')
+                .collect(Collectors.joining(",", "{\"playerIds\": [", "]}"));
+    }
+
     private String addEvent(String organizer) throws Exception {
         return add(organizer, "/api/v1/competitions", EVENT);
     }
 
     private String addPlayer(String organizer, String name) throws Exception {
+        return addPlayer(organizer, name, "WOMAN", "BB");
+    }
+
+    private String addPlayer(String organizer, String name, String gender, String skillLevel) throws Exception {
         return add(organizer, "/api/v1/players", """
-                {"name": "%s", "gender": "WOMAN", "skillLevel": "BB"}""".formatted(name));
+                {"name": "%s", "gender": "%s", "skillLevel": "%s"}""".formatted(name, gender, skillLevel));
     }
 
     private String add(String organizer, String path, String body) throws Exception {
@@ -261,6 +320,14 @@ class TeamControllerTest {
         return as(
                 organizer,
                 put(path(event)).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions balance(String organizer, String event, String body) throws Exception {
+        return as(
+                organizer,
+                post(path(event) + "/balanced")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
     }
 
     private ResultActions as(String organizer, MockHttpServletRequestBuilder request) throws Exception {
