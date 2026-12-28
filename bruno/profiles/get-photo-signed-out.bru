@@ -1,0 +1,19 @@
+meta {
+  name: Get photo (signed out)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/profiles/photos/00000000-0000-0000-0000-000000000000
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Returns the photo of a player whom the director can find or has on their list.
+}

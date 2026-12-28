@@ -57,8 +57,25 @@ public class PlayerController {
         return players.create(token.getSubject(), player);
     }
 
+    @PostMapping(path = "/from-profile", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "addProfileToPlayers",
+            summary = "Add a player from their own profile",
+            description = "Their name and gender follow the profile. The skill level starts as theirs, and is then"
+                    + " yours to change. Adding someone again changes nothing.")
+    @ApiResponse(responseCode = "201", description = "On your list, now or before", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "No such profile that you can find", content = @Content)
+    public Player addProfileToPlayers(
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt token, @Valid @RequestBody ProfileChoice choice) {
+        return players.addProfile(token.getSubject(), choice.profileId()).orElseThrow(PlayerController::notFound);
+    }
+
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(operationId = "updatePlayer", summary = "Change a player")
+    @Operation(
+            operationId = "updatePlayer",
+            summary = "Change a player",
+            description = "For a player who has a profile, only the skill level changes.")
     @ApiResponse(responseCode = "200", description = "Changed", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid name, gender or skill level", content = @Content)
     @ApiResponse(responseCode = "404", description = "Not on your list", content = @Content)

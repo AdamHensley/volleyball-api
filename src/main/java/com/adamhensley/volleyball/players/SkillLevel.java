@@ -11,5 +11,5 @@ public enum SkillLevel {
     /** Also called Open. */
     AAA;
 
-    static final String DESCRIPTION = "Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)";
+    public static final String DESCRIPTION = "Lowest to highest: C (Rec), B, BB, A, AA, AAA (Open)";
 }
