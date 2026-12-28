@@ -27,4 +27,9 @@ public record Competition(
         @Schema(
                 description = "Opens the event without an account. Left out once the event is over.",
                 example = "K7MP2XQ9")
-        String joinCode) {}
+        String joinCode,
+
+        @Schema(
+                description = "The company that runs it. Left out if its organizer hasn't named one.",
+                example = "Sunset Volleyball Co.")
+        String companyName) {}

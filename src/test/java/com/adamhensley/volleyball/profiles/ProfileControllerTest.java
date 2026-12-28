@@ -254,12 +254,14 @@ class ProfileControllerTest {
         String id = findId("ana", "sam");
         addToEvent("ana", id, "Past", "2020-05-01");
         addToEvent("ben", id, "Upcoming", "2099-05-01");
+        asJson("ben", put("/api/v1/me/company"), "{\"name\": \"Sunset Co.\"}").andExpect(status().isOk());
         // On Ana's list, but not in this event.
         addEvent("ana", "Not mine", "2099-06-01");
 
         mine("sam")
                 .andExpect(jsonPath("$[*].name", contains("Upcoming", "Past")))
                 .andExpect(jsonPath("$[0].joinCode").isNotEmpty())
+                .andExpect(jsonPath("$[0].companyName").value("Sunset Co."))
                 .andExpect(jsonPath("$[1].joinCode").doesNotExist());
         mine("ana").andExpect(jsonPath("$", empty()));
     }

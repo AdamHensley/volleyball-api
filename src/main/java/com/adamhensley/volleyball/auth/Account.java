@@ -25,4 +25,9 @@ public record Account(
         boolean admin,
 
         @Schema(description = "Their request to be a director. Left out if they haven't asked.")
-        RequestStatus directorRequest) {}
+        RequestStatus directorRequest,
+
+        @Schema(
+                description = "The company they run events as. Left out if they haven't named one.",
+                example = "Sunset Volleyball Co.")
+        String companyName) {}

@@ -1,0 +1,25 @@
+meta {
+  name: Name company (signed out)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/me/company
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Sunset Volleyball Co."
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Names the company a director runs events as. Needs a director's sign-in.
+}
