@@ -164,7 +164,8 @@ class DirectorAccessTest {
         "PUT, /api/v1/competitions/00000000-0000-0000-0000-000000000000",
         "DELETE, /api/v1/competitions/00000000-0000-0000-0000-000000000000",
         "GET, /api/v1/competitions/00000000-0000-0000-0000-000000000000/teams",
-        "PUT, /api/v1/competitions/00000000-0000-0000-0000-000000000000/teams"
+        "PUT, /api/v1/competitions/00000000-0000-0000-0000-000000000000/teams",
+        "PUT, /api/v1/me/company"
     })
     void refusesEveryoneElse(HttpMethod method, String path) throws Exception {
         as("cam", MockMvcRequestBuilders.request(method, path)).andExpect(status().isForbidden());

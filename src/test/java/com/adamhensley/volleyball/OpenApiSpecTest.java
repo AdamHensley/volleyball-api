@@ -35,6 +35,7 @@ class OpenApiSpecTest {
                 .contains(
                         "/api/v1/status",
                         "/api/v1/me/director-request",
+                        "/api/v1/me/company",
                         "/api/v1/admin/directors",
                         "/api/v1/players",
                         "/api/v1/competitions",

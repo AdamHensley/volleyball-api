@@ -18,6 +18,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class CompetitionRepository {
 
+    private static final String COLUMNS = """
+            id, type, name, starts_on, format, division, coed_men, coed_women, join_code,
+            (SELECT c.name FROM director_companies c WHERE c.account_id = organizer_id) AS company_name""";
+
     private final JdbcClient jdbc;
 
     CompetitionRepository(JdbcClient jdbc) {
@@ -26,11 +30,11 @@ class CompetitionRepository {
 
     List<Competition> findAll(String organizerId) {
         return jdbc.sql("""
-                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women, join_code
+                        SELECT %s
                         FROM competitions
                         WHERE organizer_id = :organizerId
                         ORDER BY starts_on DESC, lower(name), id
-                        """)
+                        """.formatted(COLUMNS))
                 .param("organizerId", organizerId)
                 .query(CompetitionRepository::toCompetition)
                 .list();
@@ -38,10 +42,10 @@ class CompetitionRepository {
 
     Optional<Competition> findByJoinCode(String joinCode) {
         return jdbc.sql("""
-                        SELECT id, type, name, starts_on, format, division, coed_men, coed_women, join_code
+                        SELECT %s
                         FROM competitions
                         WHERE join_code = :joinCode AND starts_on >= :earliestOpen
-                        """)
+                        """.formatted(COLUMNS))
                 .param("joinCode", joinCode)
                 .param("earliestOpen", earliestOpen())
                 .query(CompetitionRepository::toCompetition)
@@ -67,8 +71,8 @@ class CompetitionRepository {
                         INSERT INTO competitions
                             (organizer_id, type, name, starts_on, format, division, coed_men, coed_women)
                         VALUES (:organizerId, :type, :name, :startsOn, :format, :division, :coedMen, :coedWomen)
-                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women, join_code
-                        """).param("organizerId", organizerId);
+                        RETURNING %s
+                        """.formatted(COLUMNS)).param("organizerId", organizerId);
         return withFields(insert, competition)
                 .query(CompetitionRepository::toCompetition)
                 .single();
@@ -80,8 +84,10 @@ class CompetitionRepository {
                         SET type = :type, name = :name, starts_on = :startsOn, format = :format,
                             division = :division, coed_men = :coedMen, coed_women = :coedWomen
                         WHERE id = :id AND organizer_id = :organizerId
-                        RETURNING id, type, name, starts_on, format, division, coed_men, coed_women, join_code
-                        """).param("organizerId", organizerId).param("id", id);
+                        RETURNING %s
+                        """.formatted(COLUMNS))
+                .param("organizerId", organizerId)
+                .param("id", id);
         return withFields(update, competition)
                 .query(CompetitionRepository::toCompetition)
                 .optional();
@@ -128,6 +134,7 @@ class CompetitionRepository {
                 format.teamSize(),
                 division,
                 division == Division.COED ? new CoedMix(row.getInt("coed_men"), row.getInt("coed_women")) : null,
-                startsOn.isBefore(earliestOpen()) ? null : row.getString("join_code"));
+                startsOn.isBefore(earliestOpen()) ? null : row.getString("join_code"),
+                row.getString("company_name"));
     }
 }
