@@ -79,6 +79,19 @@ director. A profile holds a first name, last name, optional nickname, city, stat
 - **Photos** are JPEGs of up to 200 kB in the `player_photos` table. The client crops and shrinks them first, which also removes the location that phones save in them. Only the player, and directors who can find them or have them on their list, can load one.
 - **`GET /api/v1/me/competitions`** lists the events where a director put the player on a team, upcoming and past.
 
+## Balanced teams
+
+`POST /api/v1/competitions/{id}/teams/balanced` splits the chosen players into full teams. It saves nothing: the
+client shows the teams and saves them with `PUT`, like any other change to them.
+
+1. **Snake draft:** men and then women, best first, in an order that reverses each round. Every team gets the event's mix.
+2. **Swaps:** two teams trade players of the same gender whenever that brings their skill totals closer. No swap can widen the gap between the strongest and weakest team.
+3. **Random starts:** if the teams could still be closer, it repeats the swaps from up to 49 random line-ups and keeps the best.
+
+Each skill level counts as one step above the last, from 0 for C to 5 for AAA. Players of equal skill are shuffled,
+so asking again can give different teams. If the players can't fill every team, the answer is a 422 that says
+who to add or leave out.
+
 ## Database
 
 Postgres, with the schema in versioned [Flyway](https://documentation.red-gate.com/flyway) migrations that run when the
