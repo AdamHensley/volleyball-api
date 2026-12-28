@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 /** What an organizer enters about an event. */
 public record CompetitionRequest(
@@ -15,6 +17,16 @@ public record CompetitionRequest(
         String name,
 
         @NotNull LocalDate startsOn,
+
+        @Schema(
+                type = "string",
+                format = "time",
+                description = "On the clock where the event is. Needs a time zone.",
+                example = "09:00:00")
+        LocalTime startTime,
+
+        @Schema(type = "string", description = "Only with a start time", example = "America/Phoenix")
+        ZoneId timeZone,
 
         @Schema(description = "Sets the team size") @NotNull Format format,
 
@@ -28,6 +40,11 @@ public record CompetitionRequest(
         if (coedMix == null && division == Division.COED && format != null) {
             coedMix = CoedMix.defaultFor(format);
         }
+    }
+
+    /** A time means nothing without its zone. Neither is fine, because the time may not be known yet. */
+    boolean hasValidStart() {
+        return (startTime == null) == (timeZone == null);
     }
 
     boolean hasValidMix() {

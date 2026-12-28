@@ -53,12 +53,13 @@ public class CompetitionController {
     @ApiResponse(responseCode = "201", description = "Created", useReturnTypeSchema = true)
     @ApiResponse(
             responseCode = "400",
-            description = "Invalid details, or a coed mix that doesn't fit the format",
+            description =
+                    "Invalid details, a coed mix that doesn't fit the format, or a start time without a time zone",
             content = @Content)
     public Competition createCompetition(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token,
             @Valid @RequestBody CompetitionRequest competition) {
-        checkMix(competition);
+        check(competition);
         return competitions.create(token.getSubject(), competition);
     }
 
@@ -67,14 +68,15 @@ public class CompetitionController {
     @ApiResponse(responseCode = "200", description = "Changed", useReturnTypeSchema = true)
     @ApiResponse(
             responseCode = "400",
-            description = "Invalid details, or a coed mix that doesn't fit the format",
+            description =
+                    "Invalid details, a coed mix that doesn't fit the format, or a start time without a time zone",
             content = @Content)
     @ApiResponse(responseCode = "404", description = "Not one of your events", content = @Content)
     public Competition updateCompetition(
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt token,
             @PathVariable UUID id,
             @Valid @RequestBody CompetitionRequest competition) {
-        checkMix(competition);
+        check(competition);
         return competitions.update(token.getSubject(), id, competition).orElseThrow(CompetitionController::notFound);
     }
 
@@ -89,8 +91,8 @@ public class CompetitionController {
         }
     }
 
-    private static void checkMix(CompetitionRequest competition) {
-        if (!competition.hasValidMix()) {
+    private static void check(CompetitionRequest competition) {
+        if (!competition.hasValidMix() || !competition.hasValidStart()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
     }

@@ -3,6 +3,8 @@ package com.adamhensley.volleyball.competitions;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +22,7 @@ import org.springframework.stereotype.Repository;
 class CompetitionRepository {
 
     private static final String COLUMNS = """
-            id, type, name, starts_on, format, division, coed_men, coed_women, join_code,
+            id, type, name, starts_on, start_time, time_zone, format, division, coed_men, coed_women, join_code,
             (SELECT c.name FROM director_companies c WHERE c.account_id = organizer_id) AS company_name""";
 
     private final JdbcClient jdbc;
@@ -34,7 +36,7 @@ class CompetitionRepository {
                         SELECT %s
                         FROM competitions
                         WHERE organizer_id = :organizerId
-                        ORDER BY starts_on DESC, lower(name), id
+                        ORDER BY starts_on DESC, start_time DESC NULLS LAST, lower(name), id
                         """.formatted(COLUMNS))
                 .param("organizerId", organizerId)
                 .query(CompetitionRepository::toCompetition)
@@ -52,7 +54,7 @@ class CompetitionRepository {
                             JOIN players p ON p.id = tp.player_id
                             JOIN player_profiles profile ON profile.id = p.profile_id
                             WHERE profile.account_id = :accountId)
-                        ORDER BY starts_on DESC, lower(name), id
+                        ORDER BY starts_on DESC, start_time DESC NULLS LAST, lower(name), id
                         """.formatted(COLUMNS))
                 .param("accountId", accountId)
                 .query(CompetitionRepository::toCompetition)
@@ -88,8 +90,10 @@ class CompetitionRepository {
     Competition create(String organizerId, CompetitionRequest competition) {
         StatementSpec insert = jdbc.sql("""
                         INSERT INTO competitions
-                            (organizer_id, type, name, starts_on, format, division, coed_men, coed_women)
-                        VALUES (:organizerId, :type, :name, :startsOn, :format, :division, :coedMen, :coedWomen)
+                            (organizer_id, type, name, starts_on, start_time, time_zone, format, division,
+                             coed_men, coed_women)
+                        VALUES (:organizerId, :type, :name, :startsOn, :startTime, :timeZone, :format, :division,
+                                :coedMen, :coedWomen)
                         RETURNING %s
                         """.formatted(COLUMNS)).param("organizerId", organizerId);
         return withFields(insert, competition)
@@ -100,8 +104,9 @@ class CompetitionRepository {
     Optional<Competition> update(String organizerId, UUID id, CompetitionRequest competition) {
         StatementSpec update = jdbc.sql("""
                         UPDATE competitions
-                        SET type = :type, name = :name, starts_on = :startsOn, format = :format,
-                            division = :division, coed_men = :coedMen, coed_women = :coedWomen
+                        SET type = :type, name = :name, starts_on = :startsOn, start_time = :startTime,
+                            time_zone = :timeZone, format = :format, division = :division, coed_men = :coedMen,
+                            coed_women = :coedWomen
                         WHERE id = :id AND organizer_id = :organizerId
                         RETURNING %s
                         """.formatted(COLUMNS))
@@ -134,6 +139,12 @@ class CompetitionRepository {
                 .param("type", competition.type().name())
                 .param("name", competition.name())
                 .param("startsOn", competition.startsOn())
+                .param("startTime", competition.startTime())
+                .param(
+                        "timeZone",
+                        competition.timeZone() == null
+                                ? null
+                                : competition.timeZone().getId())
                 .param("format", competition.format().name())
                 .param("division", competition.division().name())
                 .param("coedMen", mix == null ? null : mix.men())
@@ -144,11 +155,18 @@ class CompetitionRepository {
         Format format = Format.valueOf(row.getString("format"));
         Division division = Division.valueOf(row.getString("division"));
         LocalDate startsOn = row.getObject("starts_on", LocalDate.class);
+        LocalTime startTime = row.getObject("start_time", LocalTime.class);
+        ZoneId timeZone = startTime == null ? null : ZoneId.of(row.getString("time_zone"));
         return new Competition(
                 row.getObject("id", UUID.class),
                 CompetitionType.valueOf(row.getString("type")),
                 row.getString("name"),
                 startsOn,
+                startTime,
+                timeZone,
+                startTime == null
+                        ? null
+                        : startsOn.atTime(startTime).atZone(timeZone).toInstant(),
                 format,
                 format.teamSize(),
                 division,

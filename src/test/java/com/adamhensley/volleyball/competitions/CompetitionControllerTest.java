@@ -130,6 +130,43 @@ class CompetitionControllerTest {
     }
 
     @Test
+    void saysWhenAnEventStartsFromItsTimeAndZone() throws Exception {
+        String event = event("TWOS", "MENS", null);
+        String created = create("ana", startingAt(event, "\"18:30\"", "\"America/New_York\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.startTime").value("18:30:00"))
+                .andExpect(jsonPath("$.timeZone").value("America/New_York"))
+                .andExpect(jsonPath("$.startsAt").value("2027-05-01T22:30:00Z"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+
+        as("ana", put(PATH + "/" + id), startingAt(event, "\"07:00\"", "\"America/Phoenix\""))
+                .andExpect(status().isOk());
+        list("ana").andExpect(jsonPath("$[0].startsAt").value("2027-05-01T14:00:00Z"));
+
+        as("ana", put(PATH + "/" + id), event).andExpect(status().isOk());
+        list("ana")
+                .andExpect(jsonPath("$[0].startTime").isEmpty())
+                .andExpect(jsonPath("$[0].timeZone").isEmpty())
+                .andExpect(jsonPath("$[0].startsAt").isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "\"18:30\" | null",
+                "null | \"America/Phoenix\"",
+                "\"25:00\" | \"America/Phoenix\"",
+                "\"18:30\" | \"Mars/Base\"",
+            })
+    void refusesAStartTimeWithoutAValidZone(String time, String zone) throws Exception {
+        create("ana", startingAt(event("TWOS", "MENS", null), time, zone)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void changesAnEvent() throws Exception {
         String id = createFor("ana");
 
@@ -230,6 +267,11 @@ class CompetitionControllerTest {
         return """
                 {"type": "TOURNAMENT", "name": " Sunset ", "startsOn": "2027-05-01",
                  "format": "%s", "division": "%s", "coedMix": %s}""".formatted(format, division, mix);
+    }
+
+    private static String startingAt(String event, String time, String zone) {
+        String start = "\"startTime\": %s, \"timeZone\": %s, ".formatted(time, zone);
+        return event.replace("\"format\"", start + "\"format\"");
     }
 
     /** Creates a coed 2s event and returns its ID. */
