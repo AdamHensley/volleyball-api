@@ -19,7 +19,7 @@
 
     <properties>
         <java.version>21</java.version>
-        <springdoc.version>3.3.0</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
         <!-- Built against the OpenTelemetry version that Spring Boot manages (1.68). Upgrade the two together. -->
         <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
